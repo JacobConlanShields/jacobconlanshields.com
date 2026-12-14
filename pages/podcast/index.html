@@ -7,6 +7,31 @@
   <title>Quality Values Podcast — Jacob Shields</title>
   <!-- Shared stylesheet handles the grid, cards, buttons, and modal. -->
   <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    :root {
+      --bg: #000;
+      --panel: #000;
+      --text: #fff;
+      --muted: rgba(255,255,255,.86);
+      --line: rgba(255,255,255,.2);
+      --qv-pink: #ff0291;
+    }
+    .podcast-title, .row-title, .nav a, .play,
+    .icon-btn, .modal-close, .card:hover .card-title {
+      color: var(--qv-pink);
+    }
+    .icon-btn, .modal-close, .play, .card:hover {
+      border-color: var(--qv-pink);
+    }
+    .podcast-cta-links .btn, .icon-btn:hover, .modal-close:hover {
+      background-color: var(--qv-pink);
+      border-color: var(--qv-pink);
+      color: #000;
+    }
+    .nav a:hover { color: #fff; }
+    .podcast-cta-links .btn:hover { background-color: #fff; border-color: #fff; }
+    :focus-visible { outline-color: #fff; }
+  </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X00G23WVDJ"></script>
 <script>
