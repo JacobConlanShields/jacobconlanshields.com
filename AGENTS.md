@@ -1,21 +1,12 @@
-# Agents.MD — jacobconlanshields.com
-## Project-Specific Agent Context
+# JCS project · jacobconlanshields.com
 
-This file extends the jcs-agent-dna system for this specific project.
-Read the constitutional and strategic files from the submodule first,
-then read this file for project-specific context.
+Project key: `jacobconlanshields.com`. Read [.jcs-agent-dna/tactical/START.md](.jcs-agent-dna/tactical/START.md) and its required files before work, beginning with constitutional authority. If absent run `git submodule update --init -- .jcs-agent-dna` or fetch the pinned files through GitHub. Flag missing authority and restrict work to safe reversible preparation.
 
-**Repo:** github.com/JacobConlanShields/jcs-agent-dna
+For authorized sessions read JacobConlanShields/jcs-agent-memory on private main, including AGENTS.md, registry.json, MEMORY.md and projects/jacobconlanshields.com/DECISIONS.md. Check relevant precedent before choosing. Record Jake's and agent decisions in that private log and verify the save. Report unavailable history or pending writes. Never include private records in public output. Preserve local logs and permissions.
 
-Load order is defined in CLAUDE.md. If submodule is missing:
-```bash
-git submodule add https://github.com/JacobConlanShields/jcs-agent-dna.git .jcs-agent-dna
-git submodule update --init --recursive
-```
+Read the site context below. The repository root is deployed. Treat every tracked file as public.
 
----
-
-## What This Project Is
+## Site context
 
 jacobconlanshields.com is the public-facing hub for all creative
 work: Quality Values Podcast, Relative Momentum, Fight & Flight
