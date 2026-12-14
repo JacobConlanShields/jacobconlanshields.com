@@ -31,6 +31,24 @@
     .nav a:hover { color: #fff; }
     .podcast-cta-links .btn:hover { background-color: #fff; border-color: #fff; }
     :focus-visible { outline-color: #fff; }
+    .podcast-page .podcast-title {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.4vw, 18px);
+      font-size: clamp(2.125rem, 5.1vw, 3.625rem);
+      line-height: 1.06;
+      letter-spacing: -.04em;
+      margin-bottom: 12px;
+    }
+    .podcast-title img {
+      flex: none;
+      width: clamp(64px, 9vw, 112px);
+      height: auto;
+    }
+    @media (max-width: 580px) {
+      .podcast-page .podcast-title { font-size: clamp(1.85rem, 8.8vw, 2.75rem); }
+      .podcast-title img { width: 18vw; }
+    }
   </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X00G23WVDJ"></script>
@@ -60,7 +78,10 @@
       <!-- LEFT COLUMN -->
       <div class="top-left">
         <!-- Page intro describes the overall theme of the show. -->
-        <h1 class="podcast-title">Quality Values Podcast</h1>
+        <h1 class="podcast-title">
+          <img src="/assets/qv-electric-pink.png" width="500" height="500" alt="" />
+          <span>Quality Values Podcast</span>
+        </h1>
 
         <p class="lede">
           Core Question: What are your values in the context of your story?<br>
