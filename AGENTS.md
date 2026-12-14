@@ -91,6 +91,10 @@ These extend system-wide principles in AGENTS.md and SOUL.md:
 - `/pages/projects/` — Non-digital projects listing.
 - `/pages/podcast/` — Quality Values Podcast. YouTube playlist
   feeds via proxy, rendered as card rows with modal player.
+- `/pages/quality-values-index/` — Quality Values Index capture page
+  plus the searchable Index (`magnet.html`, `magnet.md`), Episodes
+  1 to 97. Hidden from public navigation; email form is a disabled
+  placeholder until a provider is connected (2026-12-14).
 - `/pages/writing/` — Links to Relative Momentum and platforms.
 - `/pages/writing/relative-momentum/` — Ebook viewer. Two-page
   spread with keyboard/mouse navigation and lightbox.

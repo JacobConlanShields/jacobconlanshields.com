@@ -10,6 +10,11 @@ export const hiddenPages = [
     "description": "← Back to home"
   },
   {
+    "path": "/pages/quality-values-index/",
+    "title": "Quality Values — the Index",
+    "description": "Searchable index of people, books, ideas, and terms named across Episodes 1 to 97. Email signup not open yet; Index linked directly."
+  },
+  {
     "path": "/pages/spincline/",
     "title": "Spincline",
     "description": "← Back to home"

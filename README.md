@@ -72,6 +72,17 @@ Below is a detailed description of every tracked file in the repository, as an e
   - Opens a modal player with an embedded YouTube video when a card is clicked.
 - Defines all playlist IDs, fetch limits, and the proxy URL near the top of the script.
 
+### `pages/quality-values-index/index.html`
+- Quality Values Index capture page (deployed 2026-12-14, hidden from
+  public navigation, registered in `src/admin/hidden-pages.js`).
+- The email form is a disabled placeholder: no provider is connected
+  yet, so it collects nothing. Do not present it as a working signup.
+- `magnet.html` in the same folder is the searchable Index (people,
+  books, ideas, and terms named across Episodes 1 to 97, 2,068
+  entries); `magnet.md` is the same Index as plain text.
+- Self-contained inline styles; no analytics tag; `noindex` until the
+  provider form is wired and tested end to end.
+
 ### `pages/writing/index.html`
 - The Writing landing page.
 - Links to the Relative Momentum ebook viewer and external reading platforms (Amazon and Substack).
