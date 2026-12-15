@@ -23,14 +23,25 @@
     .play, .card:hover {
       border-color: var(--qv-pink);
     }
-    /* Buttons (Open on YouTube/Spotify + carousel nav): white by
-       default, pink on hover. Black text on both for contrast. */
-    .podcast-cta-links .btn, .icon-btn, .modal-close {
+    /* Open on YouTube/Spotify: white by default, pink on hover.
+       Black text on both for contrast. */
+    .podcast-cta-links .btn {
       background-color: #fff;
       border-color: #fff;
       color: #000;
     }
-    .podcast-cta-links .btn:hover, .icon-btn:hover, .modal-close:hover {
+    .podcast-cta-links .btn:hover {
+      background-color: var(--qv-pink);
+      border-color: var(--qv-pink);
+      color: #000;
+    }
+    /* Carousel arrows + modal close: hollow pink, solid pink on hover. */
+    .icon-btn, .modal-close {
+      background-color: transparent;
+      border-color: var(--qv-pink);
+      color: var(--qv-pink);
+    }
+    .icon-btn:hover, .modal-close:hover {
       background-color: var(--qv-pink);
       border-color: var(--qv-pink);
       color: #000;
