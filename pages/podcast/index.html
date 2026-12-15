@@ -368,19 +368,18 @@
 
     // "Counts" = how many videos to show in each carousel/column.
     // Full Episodes is the latest row, so it stays at the 10 newest.
-    // The themed rows show their whole playlist (with headroom for
-    // future additions): Highlights 25, Movement 37, Science 12,
-    // Entrepreneurship 42 as of 2026-12-15. The YouTube playlist
-    // feed only returns the first 15 entries, so rows merge the
-    // live feed with assets/podcast-fallback.json (full playlist,
-    // regenerated periodically) — see loadPlaylistInto.
+    // Every other row shows its whole playlist, however deep it
+    // gets. Primary source is /api/playlist (YouTube Data API,
+    // server-side, paginated — see functions/api/playlist.js).
+    // If that ever fails, rows fall back to the RSS feed merged
+    // with assets/podcast-fallback.json, exactly as before.
     const COUNT_FULL            = 10;
-    const COUNT_HIGHLIGHTS      = 50;
-    const COUNT_MOVEMENT        = 60;
-    const COUNT_SCIENCE         = 25;
-    const COUNT_ENTREPRENEURSHIP= 60;
-    const COUNT_CLIPS           = 25;
-    const COUNT_THEMED          = 60; // whole themed playlist, headroom included
+    const COUNT_HIGHLIGHTS      = 500;
+    const COUNT_MOVEMENT        = 500;
+    const COUNT_SCIENCE         = 500;
+    const COUNT_ENTREPRENEURSHIP= 500;
+    const COUNT_CLIPS           = 500;
+    const COUNT_THEMED          = 500; // whole playlist, no practical cap
 
     // YouTube playlist feed (XML)
     const FEED = (playlistId) => `https://www.youtube.com/feeds/videos.xml?playlist_id=${playlistId}`;
@@ -521,6 +520,28 @@
       `;
     }
 
+    async function fetchPlaylistViaApi(playlistId) {
+      // Primary source: full playlist from the YouTube Data API via
+      // our own Pages Function. Throws on any failure so the caller
+      // can fall back to the RSS display.
+      const resp = await fetchWithTimeout(
+        `/api/playlist?playlistId=${encodeURIComponent(playlistId)}`,
+        FEED_REQUEST_TIMEOUT_MS,
+      );
+      if (!resp.ok) throw new Error(`Playlist API error: ${resp.status}`);
+      const data = await resp.json();
+      const items = Array.isArray(data?.items) ? data.items : [];
+      const clean = items
+        .filter((item) => item?.videoId)
+        .map((item) => ({
+          title: item.title || "",
+          videoId: item.videoId,
+          thumb: normalizeYouTubeThumb(item.thumb || "", item.videoId),
+        }));
+      if (!clean.length) throw new Error("Playlist API returned no items");
+      return clean;
+    }
+
     async function loadPlaylistInto(rowId, statusId, playlistId, limit) {
       // Fetches playlist XML via proxy, then injects cards into a row.
       const row = document.getElementById(rowId);
@@ -532,23 +553,26 @@
       status.textContent = "Loading…";
 
       try {
-        const xml = await fetchFeedViaProxy(FEED(playlistId));
-
-        // The playlist feed caps at 15 entries (the first 15 in
-        // playlist order), so themed rows whose newest episodes sit
-        // at the end of the playlist never showed them. Merge the
-        // live feed with the static full-playlist fallback: live
-        // feed order wins (it is playlist order — most popular on
-        // themed rows, manual on Full/Highlights/Movement), and
-        // fallback entries beyond the feed cap follow in fallback
-        // order so the whole playlist still renders.
-        const feedItems = parseFeed(xml);
-        const fallbackItems = await readStaticFallbackItems(playlistId);
-        const feedIds = new Set(feedItems.map((item) => item.videoId));
-        const merged = [
-          ...feedItems,
-          ...fallbackItems.filter((item) => !feedIds.has(item.videoId)),
-        ];
+        let merged;
+        let source = "api";
+        try {
+          merged = await fetchPlaylistViaApi(playlistId);
+        } catch (apiErr) {
+          // Fallback chain: the display as it was before the API.
+          // The RSS feed caps at 15 entries, so merge it with the
+          // static full-playlist fallback: feed order wins, fallback
+          // entries beyond the cap follow in fallback order.
+          console.warn("Playlist API unavailable, using RSS fallback", apiErr);
+          source = "rss";
+          const xml = await fetchFeedViaProxy(FEED(playlistId));
+          const feedItems = parseFeed(xml);
+          const fallbackItems = await readStaticFallbackItems(playlistId);
+          const feedIds = new Set(feedItems.map((item) => item.videoId));
+          merged = [
+            ...feedItems,
+            ...fallbackItems.filter((item) => !feedIds.has(item.videoId)),
+          ];
+        }
         const items = merged.slice(0, limit);
 
         if (!items.length) {
@@ -560,7 +584,7 @@
         row.innerHTML = items.map(cardHTML).join("");
         writeCachedItems(playlistId, items);
         status.textContent = "";
-        row.dataset.feedSource = "live";
+        row.dataset.feedSource = source;
       } catch (err) {
         const cached = readCachedItems(playlistId);
         if (cached?.length) {

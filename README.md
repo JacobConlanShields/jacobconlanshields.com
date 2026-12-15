@@ -66,12 +66,28 @@ Below is a detailed description of every tracked file in the repository, as an e
 - The Quality Values Podcast page.
 - Uses `/assets/styles.css` for layout and card styling.
 - JavaScript on this page:
-  - Fetches YouTube playlist feeds through the proxy.
-  - Populates horizontal carousels for different playlist categories.
-  - The Light, Water & Biophysics carousel is a curated static episode list (`LIGHT_WATER_EPISODES` in the page script), not a YouTube playlist; add future episodes there.
+  - Loads each carousel's full playlist from `/api/playlist`
+    (YouTube Data API, server-side). If that fails for any reason,
+    it falls back to the RSS feed (15 entries) merged with
+    `assets/podcast-fallback.json` — the pre-API display.
+  - Populates horizontal carousels for different playlist categories,
+    plus a sequenced Start Here row (website only).
   - Populates a vertical clips column.
   - Opens a modal player with an embedded YouTube video when a card is clicked.
-- Defines all playlist IDs, fetch limits, and the proxy URL near the top of the script.
+- Defines all playlist IDs and fetch limits near the top of the script.
+
+### `functions/api/playlist.js`
+- Cloudflare Pages Function: full YouTube playlist via Data API v3
+  `playlistItems`, 50 per page, paginated, edge-cached 1 hour.
+- Allowlist of the site's own playlist IDs only.
+- Reads the key from the `YOUTUBE_API_KEY` Pages environment
+  variable (secret). Without it, returns 503 and the podcast page
+  uses its RSS fallback. Setup: Google Cloud Console → create/select
+  project → enable YouTube Data API v3 → Credentials → Create API
+  key → restrict key to YouTube Data API v3 → Cloudflare Pages
+  project `jacobconlanshields-com` → Settings → Environment
+  variables → add `YOUTUBE_API_KEY` (Production and Preview) →
+  redeploy. Never put the key in code or chat.
 
 ### `pages/quality-values-index/index.html`
 - Quality Values Index capture page (deployed 2026-12-14, hidden from
