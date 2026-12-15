@@ -164,7 +164,22 @@
 
         <hr class="tight-hr">
 
-        <!-- 5) Entrepreneurship Episodes -->
+        <!-- 5) Light, Water & Biophysics (curated list, not a playlist) -->
+        <section class="row-block row-block--tight">
+          <div class="row-head">
+            <h2 class="row-title">Light, Water &amp; Biophysics</h2>
+            <div class="row-controls">
+              <button class="icon-btn" type="button" aria-label="Scroll left"  data-row="row-light-water" data-dir="-1">◀</button>
+              <button class="icon-btn" type="button" aria-label="Scroll right" data-row="row-light-water" data-dir="1">▶</button>
+            </div>
+          </div>
+          <div class="status" id="status-light-water"></div>
+          <div class="row row--small" id="row-light-water"></div>
+        </section>
+
+        <hr class="tight-hr">
+
+        <!-- 6) Entrepreneurship Episodes -->
         <section class="row-block row-block--tight">
           <div class="row-head">
             <h2 class="row-title">Entrepreneurship Episodes</h2>
@@ -570,6 +585,26 @@
     bindSwipeScrolling();
     syncClipsControlIcons();
     clipsMobileQuery.addEventListener("change", syncClipsControlIcons);
+
+    // Light, Water & Biophysics — curated episode list (newest first).
+    // Add future light/water/energy/biophysics episodes here.
+    const LIGHT_WATER_EPISODES = [
+      { videoId: "359x9RYgD5c", title: "QV #100 Carrie Bennett: Structured Water, Biofield, Earthing & Charge" },
+      { videoId: "9IdNv162mTQ", title: "QV #98 Shayne McCarthy: Molecular Hydrogen, Structured Water & Hydration" },
+      { videoId: "cNVxT1jzjac", title: "QV #93 Michael Ryan: Pain, Compensation, and Second Chances" },
+      { videoId: "vJu4VFZhbOg", title: "QV #91 Nathan Siles: Regeneration, Biophysics, Foundational Health, Entrepreneurship" },
+      { videoId: "QPmuJcKdNMA", title: "QV #80 Zach Jungels: Neural Reboot, Which Training Systems Are Ahead of Our Time?" },
+      { videoId: "JDFsy6hK_-Y", title: "QV #79 Jared Slater: Athlete Engineer, Voltage, Charge, Expedited Rehab and the Body's Wiring" },
+      { videoId: "1oRTGep89I4", title: "QV #75 Daniel Spencer: Saluz, Primary Water, Ancient Algae, Soil Health, Nervous System Training" },
+    ].map((item) => ({ ...item, thumb: normalizeYouTubeThumb("", item.videoId) }));
+
+    function loadStaticInto(rowId, items) {
+      const row = document.getElementById(rowId);
+      if (!row) return;
+      row.innerHTML = items.map(cardHTML).join("");
+    }
+
+    loadStaticInto("row-light-water", LIGHT_WATER_EPISODES);
 
     // Load playlists (order matters, matches page order)
     loadPlaylistInto("row-full", "status-full", PLAYLIST_FULL, COUNT_FULL);

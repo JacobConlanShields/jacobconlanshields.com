@@ -68,6 +68,7 @@ Below is a detailed description of every tracked file in the repository, as an e
 - JavaScript on this page:
   - Fetches YouTube playlist feeds through the proxy.
   - Populates horizontal carousels for different playlist categories.
+  - The Light, Water & Biophysics carousel is a curated static episode list (`LIGHT_WATER_EPISODES` in the page script), not a YouTube playlist; add future episodes there.
   - Populates a vertical clips column.
   - Opens a modal player with an embedded YouTube video when a card is clicked.
 - Defines all playlist IDs, fetch limits, and the proxy URL near the top of the script.
