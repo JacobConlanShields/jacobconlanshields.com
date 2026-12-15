@@ -167,6 +167,22 @@
     @media (max-width: 580px) {
       .podcast-page .podcast-title { font-size: clamp(1.85rem, 8.8vw, 2.75rem); }
       .podcast-title img { width: 18vw; }
+      /* YouTube left, Spotify right on one line: the shared mobile
+         rule makes .btn full width, which stacked them and ate
+         vertical space. Equal halves, text scaled to fit. */
+      .podcast-page .podcast-cta-links {
+        flex-wrap: nowrap;
+        gap: 8px;
+      }
+      .podcast-page .podcast-cta-links .btn {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        padding: 9px 6px;
+        text-align: center;
+        white-space: nowrap;
+        font-size: clamp(.82rem, 3.8vw, 1rem);
+      }
     }
   </style>
 <!-- Google tag (gtag.js) -->
