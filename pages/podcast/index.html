@@ -72,6 +72,9 @@
          alignment keeps it sitting on the same line. */
       font-size: 1.15em;
       line-height: 1;
+      /* Pull the following "a" in so V–A spacing matches the
+         other letters despite the V being 15% larger. */
+      margin-right: -.05em;
       color: transparent;
       -webkit-text-fill-color: transparent;
       -webkit-text-stroke: .038em var(--qv-pink);
@@ -96,7 +99,10 @@
       height: .943em;
       width: auto;
       vertical-align: -.09em;
-      margin-right: .017em;
+      /* Negative margin pulls the following "u" in so Q–U
+         spacing matches the other letters despite the Q
+         being 15% larger. */
+      margin-right: -.05em;
       overflow: visible;
       filter: drop-shadow(0 0 .04em rgba(255,2,145,.48))
               drop-shadow(0 0 .16em rgba(255,2,145,.3))
