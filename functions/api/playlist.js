@@ -6,7 +6,7 @@
 // because that order lives in the playlist itself.
 //
 // The API key never reaches the browser: it is read from the
-// YOUTUBE_API_KEY environment variable (Cloudflare Pages secret).
+// YOUTUBE_API_KEY (or legacy YT_API_KEY) Pages secret.
 // If the key is missing or YouTube errors, this returns 503 and the
 // page falls back to the RSS feed (15 entries) merged with
 // assets/podcast-fallback.json, exactly as it displayed before.
@@ -53,7 +53,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
   if (!ALLOWED_PLAYLISTS.has(playlistId)) {
     return json({ error: "unknown playlist" }, 400);
   }
-  if (!env?.YOUTUBE_API_KEY) {
+  const apiKey = env?.YOUTUBE_API_KEY || env?.YT_API_KEY;
+  if (!apiKey) {
     // No key configured yet: tell the page to use its RSS fallback.
     return json({ error: "youtube api not configured" }, 503);
   }
@@ -78,7 +79,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
       api.searchParams.set("part", "snippet");
       api.searchParams.set("playlistId", playlistId);
       api.searchParams.set("maxResults", "50");
-      api.searchParams.set("key", env.YOUTUBE_API_KEY);
+      api.searchParams.set("key", apiKey);
       if (pageToken) api.searchParams.set("pageToken", pageToken);
 
       const resp = await fetch(api.toString(), {

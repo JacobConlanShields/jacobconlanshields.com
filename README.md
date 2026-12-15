@@ -80,7 +80,7 @@ Below is a detailed description of every tracked file in the repository, as an e
 - Cloudflare Pages Function: full YouTube playlist via Data API v3
   `playlistItems`, 50 per page, paginated, edge-cached 1 hour.
 - Allowlist of the site's own playlist IDs only.
-- Reads the key from the `YOUTUBE_API_KEY` Pages environment
+- Reads the key from the `YOUTUBE_API_KEY` (or legacy `YT_API_KEY`) Pages environment
   variable (secret). Without it, returns 503 and the podcast page
   uses its RSS fallback. Setup: Google Cloud Console → create/select
   project → enable YouTube Data API v3 → Credentials → Create API
