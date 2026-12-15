@@ -17,19 +17,25 @@
       --qv-pink: #ff0291;
     }
     .podcast-title, .row-title, .nav a, .play,
-    .icon-btn, .modal-close, .card:hover .card-title {
+    .card:hover .card-title {
       color: var(--qv-pink);
     }
-    .icon-btn, .modal-close, .play, .card:hover {
+    .play, .card:hover {
       border-color: var(--qv-pink);
     }
-    .podcast-cta-links .btn, .icon-btn:hover, .modal-close:hover {
+    /* Buttons (Open on YouTube/Spotify + carousel nav): white by
+       default, pink on hover. Black text on both for contrast. */
+    .podcast-cta-links .btn, .icon-btn, .modal-close {
+      background-color: #fff;
+      border-color: #fff;
+      color: #000;
+    }
+    .podcast-cta-links .btn:hover, .icon-btn:hover, .modal-close:hover {
       background-color: var(--qv-pink);
       border-color: var(--qv-pink);
       color: #000;
     }
     .nav a:hover { color: #fff; }
-    .podcast-cta-links .btn:hover { background-color: #fff; border-color: #fff; }
     :focus-visible { outline-color: #fff; }
     .podcast-page .podcast-title {
       display: flex;
