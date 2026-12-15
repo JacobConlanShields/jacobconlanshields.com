@@ -45,6 +45,17 @@
       width: clamp(64px, 9vw, 112px);
       height: auto;
     }
+    /* Tighten carousel headers: no dead space between title and thumbnails.
+       The empty .status line previously reserved 22px under every title. */
+    .podcast-page .row-block--tight { margin: 4px 0 6px; }
+    .podcast-page .tight-hr { margin: 6px 0; }
+    .podcast-page .row-head { margin: 0 0 2px; }
+    .podcast-page .row-title { margin: 0; line-height: 1.1; }
+    .podcast-page .status { min-height: 0; margin: 0; }
+    .podcast-page .status:not(:empty) { margin: 0 0 4px; }
+    .podcast-page .status:empty { display: none; }
+    .podcast-page .row { padding-top: 2px; }
+    .podcast-page .clips-rail { padding-top: 0; }
     @media (max-width: 580px) {
       .podcast-page .podcast-title { font-size: clamp(1.85rem, 8.8vw, 2.75rem); }
       .podcast-title img { width: 18vw; }
