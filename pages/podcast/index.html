@@ -235,12 +235,19 @@
     const PLAYLIST_ENTREPRENEURSHIP= "PLcDYjJATsN-Msn3AQKaegXhSZdkiLVsgC";
     const PLAYLIST_CLIPS           = "PLcDYjJATsN-NiSRQwR9BepKMA0LiV6t-p";
 
-    // "Counts" = how many videos to show in each carousel/column
+    // "Counts" = how many videos to show in each carousel/column.
+    // Full Episodes is the latest row, so it stays at the 10 newest.
+    // The themed rows show their whole playlist (with headroom for
+    // future additions): Highlights 26, Movement 32, Science 8,
+    // Entrepreneurship 34 as of 2026-12-15. The YouTube playlist
+    // feed only returns the first 15 entries, so rows merge the
+    // live feed with assets/podcast-fallback.json (full playlist,
+    // regenerated periodically) — see loadPlaylistInto.
     const COUNT_FULL            = 10;
-    const COUNT_HIGHLIGHTS      = 10;
-    const COUNT_MOVEMENT        = 10;
-    const COUNT_SCIENCE         = 10;
-    const COUNT_ENTREPRENEURSHIP= 10;
+    const COUNT_HIGHLIGHTS      = 50;
+    const COUNT_MOVEMENT        = 60;
+    const COUNT_SCIENCE         = 25;
+    const COUNT_ENTREPRENEURSHIP= 60;
     const COUNT_CLIPS           = 25;
 
     // YouTube playlist feed (XML)
@@ -395,7 +402,22 @@
       try {
         const xml = await fetchFeedViaProxy(FEED(playlistId));
 
-        const items = parseFeed(xml).slice(0, limit);
+        // The playlist feed caps at 15 entries (the first 15 in
+        // playlist order), so themed rows whose newest episodes sit
+        // at the end of the playlist never showed them. Merge the
+        // live feed with the static full-playlist fallback: fallback
+        // order wins, live titles/thumbs refresh matching entries,
+        // and live-only entries (e.g. a brand-new episode at the top
+        // of Full Episodes) come first.
+        const feedItems = parseFeed(xml);
+        const fallbackItems = await readStaticFallbackItems(playlistId);
+        const feedById = new Map(feedItems.map((item) => [item.videoId, item]));
+        const fallbackIds = new Set(fallbackItems.map((item) => item.videoId));
+        const merged = [
+          ...feedItems.filter((item) => !fallbackIds.has(item.videoId)),
+          ...fallbackItems.map((item) => feedById.get(item.videoId) || item),
+        ];
+        const items = merged.slice(0, limit);
 
         if (!items.length) {
           status.textContent = "No videos found right now.";
