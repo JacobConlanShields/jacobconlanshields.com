@@ -68,6 +68,10 @@
        making it look solid. Glow comes from drop-shadow, which
        follows the stroke outline only. */
     .podcast-title .qv-hollow {
+      /* ~15% larger than the surrounding title letters; baseline
+         alignment keeps it sitting on the same line. */
+      font-size: 1.15em;
+      line-height: 1;
       color: transparent;
       -webkit-text-fill-color: transparent;
       -webkit-text-stroke: .038em var(--qv-pink);
@@ -86,10 +90,13 @@
        glow as the hollow V. */
     .podcast-title .qv-q {
       display: inline-block;
-      height: .82em;
+      /* ~15% larger (.82em × 1.15); vertical-align unchanged so
+         the Q's bottom stays on the same baseline as before and
+         the extra height grows upward. */
+      height: .943em;
       width: auto;
       vertical-align: -.09em;
-      margin-right: .015em;
+      margin-right: .017em;
       overflow: visible;
       filter: drop-shadow(0 0 .04em rgba(255,2,145,.48))
               drop-shadow(0 0 .16em rgba(255,2,145,.3))
