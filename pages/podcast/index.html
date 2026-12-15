@@ -421,7 +421,20 @@
 
     const FEED_REQUEST_TIMEOUT_MS = 6000;
 
-    const CACHE_KEY_PREFIX = "yt-playlist-cache:";
+    // v2 (2026-12-15): thumbnail URLs changed to true 16:9 sizes;
+    // v1 entries hold letterboxed thumbs and must never render again.
+    const CACHE_KEY_PREFIX = "yt-playlist-cache:v2:";
+    const LEGACY_CACHE_KEY_PREFIX = "yt-playlist-cache:";
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(LEGACY_CACHE_KEY_PREFIX) && !key.startsWith(CACHE_KEY_PREFIX)) {
+          localStorage.removeItem(key);
+        }
+      }
+    } catch {
+      // Ignore storage failures (private mode, etc.).
+    }
     const STATIC_FALLBACK_URL = "/assets/podcast-fallback.json";
     let staticFallbackPromise = null;
 
@@ -442,7 +455,13 @@
       try {
         const raw = localStorage.getItem(CACHE_KEY_PREFIX + playlistId);
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
+        if (!Array.isArray(parsed)) return [];
+        // Belt and braces: rewrite any letterboxed thumb size that
+        // somehow survived in cache to a true 16:9 size.
+        return parsed.map((item) => ({
+          ...item,
+          thumb: normalizeYouTubeThumb(item.thumb || "", item.videoId),
+        }));
       } catch {
         return [];
       }
@@ -559,7 +578,9 @@
       // our own Pages Function. Throws on any failure so the caller
       // can fall back to the RSS display.
       const resp = await fetchWithTimeout(
-        `/api/playlist?playlistId=${encodeURIComponent(playlistId)}`,
+        // v=2 busts browser-cached pre-thumbnail-fix API responses
+        // (the function sends max-age=3600).
+        `/api/playlist?playlistId=${encodeURIComponent(playlistId)}&v=2`,
         FEED_REQUEST_TIMEOUT_MS,
       );
       if (!resp.ok) throw new Error(`Playlist API error: ${resp.status}`);
