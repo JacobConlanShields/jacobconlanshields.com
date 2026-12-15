@@ -77,6 +77,37 @@
               drop-shadow(0 0 .16em rgba(255,2,145,.3))
               drop-shadow(0 0 .38em rgba(255,2,145,.18));
     }
+    /* The font Q is two overlapping glyph shapes (ring + tail), so
+       text-stroke outlines cross where they overlap. This inline SVG
+       is one unified Q contour instead: the outer loop runs around
+       the ring and out around the tail tip, the inner loop runs
+       around the counter and the tail's inner end — no crossing
+       lines, matching the logo Q. Same outline weight and halved
+       glow as the hollow V. */
+    .podcast-title .qv-q {
+      display: inline-block;
+      height: .82em;
+      width: auto;
+      vertical-align: -.09em;
+      margin-right: .015em;
+      overflow: visible;
+      filter: drop-shadow(0 0 .04em rgba(255,2,145,.48))
+              drop-shadow(0 0 .16em rgba(255,2,145,.3))
+              drop-shadow(0 0 .38em rgba(255,2,145,.18));
+    }
+    .podcast-title .qv-q path {
+      fill: none;
+      stroke: var(--qv-pink);
+      stroke-width: 4;
+      stroke-linejoin: round;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
     /* Tighten carousel headers: no dead space between title and thumbnails.
        The empty .status line previously reserved 22px under every title. */
     .podcast-page .row-block--tight { margin: 4px 0 6px; }
@@ -155,7 +186,7 @@
         <!-- Page intro describes the overall theme of the show. -->
         <h1 class="podcast-title">
           <img src="/assets/qv-electric-pink.png" width="500" height="500" alt="" />
-          <span><span class="qv-hollow">Q</span>uality <span class="qv-hollow">V</span>alues Podcast</span>
+          <span><span class="sr-only">Q</span><svg class="qv-q" viewBox="0 0 80 88" aria-hidden="true" focusable="false"><path d="M54 73.5 L67.9 85 L76.1 75 L63.7 64.8 A34 38 0 1 0 54 73.5 Z M43.7 65.1 L33.9 57 L42.1 47 L54.5 57.2 A22 26 0 1 0 43.7 65.1 Z"/></svg>uality <span class="qv-hollow">V</span>alues Podcast</span>
         </h1>
 
         <p class="lede">
