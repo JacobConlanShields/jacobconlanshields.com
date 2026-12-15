@@ -63,7 +63,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
   // many visitors. Quota cost is ~1 unit per page of 50.
   const cache = typeof caches !== "undefined" ? caches.default : null;
   const cacheKey = new Request(
-    `${url.origin}/api/playlist?playlistId=${encodeURIComponent(playlistId)}`,
+    // v=2: busts the pre-thumbnail-fix cached responses.
+    `${url.origin}/api/playlist?playlistId=${encodeURIComponent(playlistId)}&v=2`,
     { method: "GET" },
   );
   if (cache) {
@@ -97,9 +98,18 @@ export async function onRequestGet({ request, env, waitUntil }) {
           continue;
         }
         const thumbs = snippet.thumbnails || {};
+        // Thumbnail sizes: maxres 1280x720 and medium 320x180 are
+        // true 16:9; standard 640x480 and high 480x360 are 4:3 with
+        // letterbox bars baked in, which showed as uneven bars in
+        // the 16:9 cards. Prefer the 16:9 sizes. The API only
+        // returns sizes that exist for a video, so older videos
+        // without maxres simply omit it — no placeholder risk,
+        // unlike constructing a maxresdefault URL by hand.
         const thumb =
-          thumbs.high?.url || thumbs.medium?.url || thumbs.default?.url ||
-          `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+          thumbs.maxres?.url || thumbs.medium?.url ||
+          thumbs.standard?.url || thumbs.high?.url ||
+          thumbs.default?.url ||
+          `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
         items.push({ title, videoId, thumb });
       }
       pageToken = data.nextPageToken || "";

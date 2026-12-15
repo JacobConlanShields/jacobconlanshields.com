@@ -498,7 +498,11 @@
     function normalizeYouTubeThumb(url, videoId) {
       // Feed thumbnails may come from hosts like i1/i2/i4.ytimg.com, but CSP only allows i.ytimg.com.
       // Normalize to a stable HTTPS host so cards render consistently.
-      const fallback = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+      // hqdefault (480x360) and sddefault (640x480) are 4:3 with
+      // letterbox bars baked in; mqdefault (320x180) is true 16:9,
+      // so rewrite those sizes to mqdefault. maxresdefault is left
+      // alone: it only arrives via the API when it really exists.
+      const fallback = `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
       if (!url) return fallback;
 
       try {
@@ -508,6 +512,10 @@
 
         absolute.protocol = "https:";
         absolute.hostname = "i.ytimg.com";
+        absolute.pathname = absolute.pathname.replace(
+          /\/(hqdefault|sddefault)\.jpg$/i,
+          "/mqdefault.jpg",
+        );
         return absolute.href;
       } catch {
         return fallback;
