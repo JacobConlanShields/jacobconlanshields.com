@@ -180,18 +180,18 @@ If you want to test the Cloudflare Pages Function locally:
 
 This repo now includes a durable media system using Cloudflare Pages Functions + D1 + R2.
 
-### New pages
-- `/pages/spincline/`: three API-driven media carousels (Design & Build, Finished Products, In Action videos).
-- `/pages/photography/`: API-driven Mosaic layout (trimmed-mean global sizing + packed absolute positioning + drag pinning + full-size overlay viewer).
-- `/admin/upload/`: admin upload console for images and resumable multipart video uploads.
-- `/admin/upload/` now renders destination-aware per-file metadata cards (Title + Location/Description), prefilled titles from filenames, remove actions, and slide-in metadata panels.
+### Media pages
+- `/spincline/` (and `/pages/spincline/`): three API-driven media carousels (Design & Build, Finished Products, In Action videos).
+- `/photography/`: consolidated JCS v1.4 interactive Photography Mosaic powered by an embeddable, zero-dependency obstacle-aware MaxRects packer (`/assets/mosaic/mosaic-packer.js`, `mosaic.js`, `mosaic.css`). Dragging any photo pins it at its exact `(x, y)` drop coordinate while all remaining tiles repack around it to minimize total height; clicking opens the full-resolution lightbox (`original`); touch devices preserve native vertical scrolling (`touch-action: pan-y`) with press-and-hold drag.
+- `/admin/photography/`: Cloudflare Access–protected layout editor supporting drag-and-pin curation, per-photo `S`/`M`/`L` sizing, metadata editing (title/location), photo deletion, and layout persistence to `photography/meta/layout.json`.
+- `/admin/upload/`: admin upload console for single-photo WebP multi-variant photography uploads (with local `heic2any` HEIC→JPEG conversion and zero-dependency JPEG EXIF parsing) and Spincline image/multipart video uploads.
 - `/admin/hidden-pages/`: admin index of hidden routes.
 
-### Data model (D1)
-Schema file: `db/schema.sql`.
+### Data model (D1 + R2 manifests)
+Schema file: `db/schema.sql` (used by legacy Spincline multipart/image admin endpoints). Photography uses R2 JSON manifests under `PHOTO_BUCKET` (`photography/meta/index.json`, `photography/meta/layout.json`, `photography/meta/<id>.json`).
 
-- `media_items`: source of truth for title/description/order/aspect ratio/public visibility.
-- `multipart_uploads`: tracks resumable multipart uploads (`initiated`, `completed`, `aborted`).
+- `media_items`: legacy D1 table for Spincline admin uploads.
+- `multipart_uploads`: tracks resumable multipart video uploads (`initiated`, `completed`, `aborted`).
 
 Apply locally with Wrangler D1 tooling (example):
 ```bash
@@ -201,9 +201,13 @@ wrangler d1 execute <DB_NAME> --file=db/schema.sql
 ### API routes (Pages Functions)
 - Public:
   - `GET /api/media?collection=<collection>`
-  - `GET /api/photos` (manifest-backed Photography listing)
-  - `GET /photos/<r2Key...>` (same-origin stream proxy for PHOTO_BUCKET objects)
-- Admin (protected by Cloudflare Access on `/admin/*` and `/api/admin/*`):
+  - `GET /api/public/photography` (returns `{ items, layout }` from `photography/meta/index.json` + `layout.json` with `no-cache`)
+  - `GET` / `HEAD /photos/<r2Key...>` (same-origin stream proxy for `PHOTO_BUCKET` objects; serves `.json` manifests with `Cache-Control: no-store` and image binaries with `public, max-age=31536000, immutable`)
+- Admin (protected by Cloudflare Access on `/admin/*` and `/api/admin/*`, with server-side `cf-access-jwt-assertion` enforcement in production):
+  - `POST /api/admin/photos/upload` (single-photo or multi-variant photography upload writing `thumb/display/original` + per-item JSON and updating `photography/meta/index.json` & `layout.json`)
+  - `POST /api/admin/photos/layout` (persists curated `{ order, pinned, sizes }` to `photography/meta/layout.json`)
+  - `PATCH /api/admin/photos/item` (updates photo `title`, `location`, and optional `size` across per-item JSON, `index.json`, and `layout.json`)
+  - `DELETE /api/admin/photos/item?id=<id>` (deletes R2 variants/meta and removes the item from `index.json` and `layout.json`)
   - `POST /api/admin/image/init`
   - `POST /api/admin/image/complete`
   - `GET /api/admin/health`
@@ -214,17 +218,14 @@ wrangler d1 execute <DB_NAME> --file=db/schema.sql
   - `GET /api/admin/multipart/status?key=<key>`
   - `POST /api/admin/multipart/complete`
   - `POST /api/admin/multipart/abort`
-  - `POST /api/photos/upload` (supports legacy single-file uploads and new multi-variant uploads with `thumb/display/original` + per-item metadata; writes per-item JSON and updates photography index/layout artifacts)
-  - `POST /api/photos/layout` (admin-only layout persistence for drag/repack order)
-  - `PATCH /api/admin/item`
-  - `DELETE /api/admin/item?id=<id>`
+  - `PATCH /api/admin/item` (Spincline/D1)
+  - `DELETE /api/admin/item?id=<id>` (Spincline/D1)
 
 ### Collection to bucket/prefix mapping
 - `spincline_design_build` → `SPINCLINE_BUCKET` + `design-and-build/`
 - `spincline_finished_products` → `SPINCLINE_BUCKET` + `finished-products/`
 - `spincline_in_action` → `SPINCLINE_BUCKET` + `in-action/`
-- `photography` (legacy D1 image flow) → `PHOTO_BUCKET` + root prefix (`""`)
-- Photography R2 structure (current):
+- `photography` → `PHOTO_BUCKET` under `photography/`:
   - `photography/thumb/<id>.webp`
   - `photography/display/<id>.webp`
   - `photography/original/<id>.<ext>`
@@ -235,7 +236,7 @@ wrangler d1 execute <DB_NAME> --file=db/schema.sql
 
 Public base URLs used for playback/rendering:
 - `SPINCLINE_MEDIA_BASE = https://pub-a0784713bd834a079424dc14cf218eea.r2.dev`
-- `PHOTO_MEDIA_BASE = https://pub-980fbe5c774b4339805365b9656ec9fe.r2.dev`
+- `PHOTO_MEDIA_BASE = https://pub-aad15324564c43c49955b96d781f71eb.r2.dev`
 
 ### Required environment bindings/secrets
 Configure in Cloudflare Pages project settings:
@@ -261,7 +262,7 @@ Configure in Cloudflare Pages project settings:
 5. Confirm each card shows success + created item URL.
 6. Verify on `/spincline` or `/photography` that new items render.
    - Spincline still renders from `/api/media`.
-   - Photography Mosaic renders from `/api/photos` + `/photos/<key>`.
+   - Photography Mosaic renders from `/api/public/photography` + `/photos/<key>`.
 
 ### R2 CORS settings for direct uploads (required)
 If you see `TypeError: Failed to fetch` during R2 PUT requests, check bucket CORS first.

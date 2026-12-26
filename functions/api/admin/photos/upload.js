@@ -1,12 +1,13 @@
-import { badRequest, json, requireAdmin } from '../../_lib/media.js';
+import { badRequest, json, requireAdmin } from '../../../_lib/media.js';
 import {
   ensurePhotoLayout,
   photoPublicUrl,
   readPhotoIndex,
   readPhotosManifest,
   writePhotoIndex,
+  writePhotoMeta,
   writePhotosManifest,
-} from '../../_lib/photos-manifest.js';
+} from '../../../_lib/photos-manifest.js';
 
 function safeName(name = '') {
   return name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '') || 'file';
@@ -17,17 +18,15 @@ function extFromName(fileName = '') {
   return idx > -1 ? fileName.slice(idx + 1).toLowerCase() : 'jpg';
 }
 
-function normalizeMeta(metaRaw) {
+async function normalizeMeta(metaRaw) {
   if (!metaRaw) return [];
   if (metaRaw instanceof File) {
-    return metaRaw.text().then((text) => {
-      const parsed = JSON.parse(text);
-      return Array.isArray(parsed) ? parsed : [];
-    });
+    const parsed = JSON.parse(await metaRaw.text());
+    return Array.isArray(parsed) ? parsed : [parsed];
   }
   if (typeof metaRaw === 'string' && metaRaw.trim()) {
     const parsed = JSON.parse(metaRaw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed : [parsed];
   }
   return [];
 }
@@ -41,10 +40,13 @@ function findFile(form, ...names) {
 }
 
 export async function onRequestPost({ request, env }) {
-  await requireAdmin(request);
+  const authError = await requireAdmin(request, env);
+  if (authError) return authError;
 
   const contentType = request.headers.get('content-type') || '';
-  if (!contentType.includes('multipart/form-data')) return badRequest('Expected multipart/form-data');
+  if (!contentType.includes('multipart/form-data')) {
+    return badRequest('Expected multipart/form-data');
+  }
 
   const form = await request.formData();
   let meta = [];
@@ -54,15 +56,20 @@ export async function onRequestPost({ request, env }) {
     return badRequest('Invalid JSON in `meta`');
   }
 
-  const legacyFiles = form.getAll('files').filter((f) => f instanceof File);
+  const legacyFiles = form.getAll('files').filter((f) => f instanceof File && f.size > 0);
   const thumbFiles = form.getAll('thumbFiles').filter((f) => f instanceof File && f.size > 0);
   const displayFiles = form.getAll('displayFiles').filter((f) => f instanceof File && f.size > 0);
   const originalFiles = form.getAll('originalFiles').filter((f) => f instanceof File && f.size > 0);
 
   const hasBatchVariants = thumbFiles.length || displayFiles.length || originalFiles.length;
-  const hasSingleVariant = findFile(form, 'thumbFile', 'thumb') || findFile(form, 'displayFile', 'display') || findFile(form, 'originalFile', 'original');
+  const hasSingleVariant =
+    findFile(form, 'thumbFile', 'thumb') ||
+    findFile(form, 'displayFile', 'display') ||
+    findFile(form, 'originalFile', 'original');
 
-  if (!legacyFiles.length && !hasBatchVariants && !hasSingleVariant) return badRequest('No files provided');
+  if (!legacyFiles.length && !hasBatchVariants && !hasSingleVariant) {
+    return badRequest('No files provided');
+  }
 
   const titles = form.getAll('titles');
   const locations = form.getAll('locations');
@@ -97,6 +104,7 @@ export async function onRequestPost({ request, env }) {
     const destination = String(form.get('destination') || metaEntry.destination || 'photography');
     const originalExt = extFromName(metaEntry.originalName || originalFile.name);
     const originalKey = `${destination}/original/${id}.${originalExt}`;
+
     await env.PHOTO_BUCKET.put(originalKey, originalFile.stream(), {
       httpMetadata: { contentType: originalFile.type || 'application/octet-stream' },
     });
@@ -120,13 +128,15 @@ export async function onRequestPost({ request, env }) {
     const width = Number(metaEntry.width || widths[i]) || null;
     const height = Number(metaEntry.height || heights[i]) || null;
     const createdAt = String(metaEntry.createdAt || new Date().toISOString());
+    const locationText = String(metaEntry.location || metaEntry.description || locations[i] || '');
+
     const entry = {
       id,
       clientId: metaEntry.clientId ? String(metaEntry.clientId) : null,
       destination,
       title: String(metaEntry.title || titles[i] || originalFile.name.replace(/\.[^.]+$/, '')),
-      location: String(metaEntry.location || metaEntry.description || locations[i] || ''),
-      description: String(metaEntry.description || metaEntry.location || locations[i] || ''),
+      location: locationText,
+      description: locationText,
       width,
       height,
       aspect: width && height ? width / height : null,
@@ -139,20 +149,20 @@ export async function onRequestPost({ request, env }) {
       filename: safeName(metaEntry.originalName || originalFile.name),
     };
 
-    const metaKey = `${destination}/meta/${id}.json`;
-    await env.PHOTO_BUCKET.put(metaKey, JSON.stringify(entry, null, 2), {
-      httpMetadata: { contentType: 'application/json; charset=utf-8' },
-    });
-
+    await writePhotoMeta(env, entry);
     created.push(entry);
     legacyById.set(id, entry);
   }
 
   if (!created.length) return badRequest('No valid files were provided');
 
-  const nextIndex = [...created, ...currentIndex.filter((existing) => !created.some((item) => item.id === existing.id))];
+  const createdIds = created.map((item) => item.id);
+  const nextIndex = [
+    ...created,
+    ...currentIndex.filter((existing) => !createdIds.includes(existing.id)),
+  ];
   await writePhotoIndex(env, nextIndex);
-  await ensurePhotoLayout(env, nextIndex);
+  await ensurePhotoLayout(env, nextIndex, createdIds);
   await writePhotosManifest(env, [...legacyById.values()]);
 
   const responseItems = created.map((item) => ({

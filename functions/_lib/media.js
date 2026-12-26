@@ -40,11 +40,26 @@ export function uuid() {
   return crypto.randomUUID();
 }
 
-export async function requireAdmin(request) {
-  const accessJwt = request.headers.get("cf-access-jwt-assertion");
-  if (!accessJwt) {
-    console.warn("[admin] Missing cf-access-jwt-assertion header. Relying on Cloudflare Access at the edge.");
+export function isLocalDevRequest(request) {
+  try {
+    const host = new URL(request.url).hostname.toLowerCase();
+    return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1";
+  } catch {
+    return false;
   }
+}
+
+export function checkAdminAuth(request, env = {}) {
+  const accessJwt = request.headers.get("cf-access-jwt-assertion");
+  if (accessJwt && accessJwt.trim()) return null;
+  if (isLocalDevRequest(request) || env?.ALLOW_LOCAL_ADMIN === "true") {
+    return null;
+  }
+  return json({ error: "Unauthorized: Cloudflare Access authentication required" }, { status: 401 });
+}
+
+export async function requireAdmin(request, env = {}) {
+  return checkAdminAuth(request, env);
 }
 
 export function withCors(resp) {

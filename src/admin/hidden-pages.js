@@ -5,14 +5,9 @@ export const hiddenPages = [
     "description": "Home • Projects • Writing • Podcast • Contact"
   },
   {
-    "path": "/pages/photography/",
-    "title": "Photography",
-    "description": "← Back to home"
-  },
-  {
     "path": "/pages/quality-values-index/",
     "title": "Quality Values — the Index",
-    "description": "Searchable index of people, books, ideas, and terms named across Episodes 1 to 97. Email signup not open yet; Index linked directly."
+    "description": "Email signup is not open yet. The form below is a disabled placeholder and collects nothing. The Index itself is free to read now, linked under \"What the Index contains\""
   },
   {
     "path": "/pages/spincline/",
@@ -25,13 +20,23 @@ export const hiddenPages = [
     "description": "Location: Cleveland Park, East Nashville"
   },
   {
+    "path": "/pages/symbiosis-radio/",
+    "title": "Symbiosis Radio — Quality Values for AI Agents",
+    "description": "Symbiosis Radio"
+  },
+  {
+    "path": "/pages/system/",
+    "title": "The System — Jacob Conlan Shields",
+    "description": "Home • Projects • Writing • QV Podcast • Contact"
+  },
+  {
     "path": "/pages/writing/relative-momentum/",
     "title": "Relative Momentum — Jacob Conlon Shields",
     "description": "Home • Projects • Writing • QV Podcast • Contact"
   },
   {
     "path": "/photography/",
-    "title": "Photography",
+    "title": "Photography — Jacob Conlan Shields",
     "description": "← Back to home"
   },
   {
@@ -42,11 +47,12 @@ export const hiddenPages = [
 ];
 
 export const hiddenPagesMeta = {
-  generatedAt: "2026-03-05T09:29:30.572Z",
+  generatedAt: "2026-12-26T13:26:37.555Z",
   source: 'scripts/generate-hidden-pages.mjs',
   publicNavHrefs: [
   "/",
   "/admin/",
+  "/admin/photography/",
   "/contact/",
   "/pages/podcast/",
   "/pages/projects/",
