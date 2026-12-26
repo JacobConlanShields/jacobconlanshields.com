@@ -4,7 +4,8 @@
   "description": "Personal website to display arrays of talent",
   "main": "index.js",
   "scripts": {
-    "check:admin-upload": "node --input-type=module --eval \"import('./functions/api/admin/image/init.js'); import('./functions/api/admin/health.js'); import('./functions/_lib/media.js');\""
+    "check:admin-upload": "node --input-type=module --eval \"import('./functions/api/admin/image/init.js'); import('./functions/api/admin/health.js'); import('./functions/_lib/media.js'); import('./functions/api/admin/photos/upload.js'); import('./functions/api/admin/photos/layout.js'); import('./functions/api/admin/photos/item.js');\"",
+    "test:mosaic": "node scripts/test-mosaic-packer.mjs"
   },
   "keywords": [],
   "author": "",

@@ -1,5 +1,10 @@
 import { json } from '../../_lib/media.js';
-import { photoPublicUrl, readPhotoIndex, readPhotoLayout } from '../../_lib/photos-manifest.js';
+import {
+  photoPublicUrl,
+  readPhotoIndex,
+  readPhotoLayout,
+  readPhotosManifest,
+} from '../../_lib/photos-manifest.js';
 
 function enrich(item) {
   const aspect = item.aspect || (item.width && item.height ? item.width / item.height : 1);
@@ -13,12 +18,28 @@ function enrich(item) {
 }
 
 export async function onRequestGet({ env }) {
-  const index = await readPhotoIndex(env);
+  let index = await readPhotoIndex(env);
+  if (!index.length) {
+    // Graceful fallback if only legacy manifest/photos.json exists
+    index = await readPhotosManifest(env);
+  }
   const layout = await readPhotoLayout(env);
   const items = index.map(enrich);
-  return json({ items, layout: layout || { order: items.map((item) => item.id) } }, {
-    headers: {
-      'cache-control': 'public, max-age=60, stale-while-revalidate=300',
+
+  return json(
+    {
+      items,
+      layout: layout || {
+        order: items.map((item) => item.id),
+        pinned: null,
+        sizes: {},
+        updatedAt: null,
+      },
     },
-  });
+    {
+      headers: {
+        'cache-control': 'no-cache',
+      },
+    },
+  );
 }

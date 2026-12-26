@@ -1,147 +1,628 @@
+/* ==========================================================================
+   Photo Mosaic — Embeddable Gallery Stylesheet (JCS Style Guide v1.4)
+   Zero-dependency, self-contained tokens and layout rules.
+   ========================================================================== */
+
+:root {
+  --mosaic-font-heading: "Playfair Display", Georgia, serif;
+  --mosaic-font-body: "EB Garamond", Georgia, serif;
+  --mosaic-font-ui: "DM Sans", system-ui, -apple-system, sans-serif;
+  --mosaic-font-mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --mosaic-bg: #0e0e0e;
+  --mosaic-surface: #161616;
+  --mosaic-surface-elevated: #1c1c1c;
+  --mosaic-border: rgba(255, 255, 255, 0.08);
+  --mosaic-border-hover: rgba(255, 255, 255, 0.18);
+  --mosaic-text: #f0f0f0;
+  --mosaic-muted: rgba(255, 255, 255, 0.48);
+  --mosaic-accent: #FFBCD9;
+  --mosaic-accent-dim: rgba(255, 188, 217, 0.12);
+  --mosaic-accent-border: rgba(255, 188, 217, 0.55);
+
+  --mosaic-label-h: 52px;
+  --mosaic-radius: 4px;
+  --mosaic-max-w: 1448px;
+}
+
+/* ── Page chrome for standalone /photography/ & /admin/photography/ ─────── */
+
+.mosaic-page {
+  margin: 0;
+  padding: 0;
+  background: var(--mosaic-bg);
+  color: var(--mosaic-text);
+  font-family: var(--mosaic-font-ui);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+.mosaic-page *,
+.mosaic-page *::before,
+.mosaic-page *::after {
+  box-sizing: border-box;
+}
+
+.mosaic-main {
+  max-width: var(--mosaic-max-w);
+  margin: 0 auto;
+  padding: 28px 24px 88px;
+}
+
+.mosaic-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 22px;
+  font-family: var(--mosaic-font-ui);
+  font-size: 13px;
+  color: var(--mosaic-muted);
+}
+
+.mosaic-nav a {
+  color: var(--mosaic-muted);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.mosaic-nav a:hover {
+  color: var(--mosaic-text);
+}
+
+.mosaic-nav .dot {
+  opacity: 0.4;
+}
+
+.mosaic-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  margin: 0 0 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--mosaic-border);
+}
+
+.mosaic-header-copy h1 {
+  margin: 0;
+  font-family: var(--mosaic-font-heading);
+  font-size: clamp(1.65rem, 3.2vw, 2.15rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--mosaic-text);
+}
+
+.mosaic-prompt {
+  margin: 7px 0 0;
+  font-family: var(--mosaic-font-body);
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--mosaic-muted);
+  max-width: 60ch;
+}
+
+.mosaic-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mosaic-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 13px;
+  border-radius: var(--mosaic-radius);
+  border: 1px solid var(--mosaic-border-hover);
+  background: var(--mosaic-surface);
+  color: var(--mosaic-text);
+  font-family: var(--mosaic-font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+
+.mosaic-btn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: var(--mosaic-surface-elevated);
+}
+
+.mosaic-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mosaic-btn--accent {
+  border-color: var(--mosaic-accent-border);
+  background: var(--mosaic-accent-dim);
+  color: var(--mosaic-accent);
+}
+
+.mosaic-btn--accent:hover:not(:disabled) {
+  border-color: var(--mosaic-accent);
+  background: rgba(255, 188, 217, 0.2);
+}
+
+.mosaic-btn--ghost {
+  background: transparent;
+  border-color: var(--mosaic-border);
+  color: var(--mosaic-muted);
+}
+
+.mosaic-btn--ghost:hover:not(:disabled) {
+  color: var(--mosaic-text);
+  border-color: var(--mosaic-border-hover);
+}
+
+.mosaic-btn[hidden] {
+  display: none;
+}
+
+.mosaic-status {
+  min-height: 18px;
+  margin: 0 0 14px;
+  font-family: var(--mosaic-font-mono);
+  font-size: 12px;
+  color: var(--mosaic-muted);
+}
+
+.mosaic-status a {
+  color: var(--mosaic-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mosaic-status--accent {
+  color: var(--mosaic-accent);
+}
+
+.mosaic-status--error {
+  color: #ff9f9f;
+}
+
+/* ── Mosaic Stage & Cards ────────────────────────────────────────────────── */
+
 .mosaic-shell {
   position: relative;
-  min-height: 30vh;
+  min-height: 28vh;
 }
 
 .mosaic-container {
   position: relative;
   width: 100%;
+  transition: height 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.mosaic-container.is-active-drag .mosaic-card:not(.is-dragging) {
+  opacity: 0.72;
+}
+
+/* Outer card strictly controls (x, y) translation so reflow never fights lift/tilt */
 .mosaic-card {
   position: absolute;
   left: 0;
   top: 0;
-  background: #141414;
-  border: 1px solid #2a2a2a;
-  border-radius: 14px;
-  overflow: clip;
+  margin: 0;
+  padding: 0;
   cursor: grab;
-  touch-action: none;
-  will-change: transform;
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.28);
-  /* scale animates independently — transform is position-only during drag */
-  scale: 1;
-  transition: box-shadow 200ms ease, scale 180ms ease;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  will-change: transform;
+  z-index: 1;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
 }
 
-.mosaic-card:hover:not(.dragging) {
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.42);
+.mosaic-card.no-anim {
+  transition: none !important;
 }
 
-.mosaic-card.dragging {
+.mosaic-card.is-dragging {
   cursor: grabbing;
-  scale: 1.05;
-  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.58), 0 8px 20px rgba(0, 0, 0, 0.32);
-  transition: box-shadow 120ms ease, scale 120ms ease;
-  /* position transform has NO transition while dragging — card must stick to cursor */
+  touch-action: none;
+  z-index: 60;
+  transition: none !important;
 }
 
-/* Spring transition applied on drop so the snap-to-grid animates */
-.mosaic-card.dropping {
-  transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1),
-              box-shadow 200ms ease,
-              scale 200ms ease;
+.mosaic-card.is-settling {
+  z-index: 30;
 }
 
-/* Prevent cursor flicker when pointer outruns the card during fast drags */
-body.is-dragging,
-body.is-dragging * {
+/* Inner wrapper strictly controls visual lift, tilt, border, and shadow */
+.mosaic-card-inner {
+  width: 100%;
+  height: 100%;
+  background: var(--mosaic-surface);
+  border: 1px solid var(--mosaic-border);
+  border-radius: var(--mosaic-radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  transform: scale(1) rotate(0deg);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease,
+    border-color 180ms ease;
+}
+
+.mosaic-card:hover:not(.is-dragging) .mosaic-card-inner {
+  border-color: var(--mosaic-border-hover);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+}
+
+.mosaic-card.is-pinned:not(.is-dragging) .mosaic-card-inner {
+  border-color: var(--mosaic-accent-border);
+  box-shadow: 0 0 0 1px rgba(255, 188, 217, 0.25), 0 10px 28px rgba(0, 0, 0, 0.38);
+}
+
+.mosaic-card.is-dragging .mosaic-card-inner {
+  border-color: var(--mosaic-accent);
+  box-shadow: 0 0 0 2px var(--mosaic-accent), 0 28px 60px rgba(0, 0, 0, 0.65);
+  transform: scale(1.035) rotate(var(--drag-tilt, 0deg));
+  transition:
+    transform 80ms linear,
+    box-shadow 140ms ease,
+    border-color 120ms ease;
+}
+
+body.mosaic-dragging,
+body.mosaic-dragging * {
   cursor: grabbing !important;
 }
 
 .mosaic-image-wrap {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
   background: #090909;
+  overflow: hidden;
 }
 
 .mosaic-image {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
 }
 
-.mosaic-text {
-  padding: 10px 12px 12px;
-}
-
-.mosaic-title,
-.mosaic-location {
-  margin: 0;
+.mosaic-label {
+  height: var(--mosaic-label-h);
+  flex: 0 0 var(--mosaic-label-h);
+  padding: 7px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  line-height: 1.25;
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 .mosaic-title {
-  color: #fff;
-  font-weight: 700;
-  -webkit-line-clamp: 2;
+  margin: 0;
+  font-family: var(--mosaic-font-heading);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--mosaic-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mosaic-location {
-  margin-top: 4px;
-  color: #b7b7b7;
-  -webkit-line-clamp: 1;
+  margin: 0;
+  font-family: var(--mosaic-font-mono);
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--mosaic-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-@media (max-width: 767px) {
-  .mosaic-title { font-size: 15px; }
-  .mosaic-location { font-size: 12px; }
+/* ── Admin card overlay controls ─────────────────────────────────────────── */
+
+.mosaic-admin-bar {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  left: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+  z-index: 5;
 }
 
-@media (min-width: 768px) {
-  .mosaic-title { font-size: 17px; }
-  .mosaic-location { font-size: 14px; }
+.mosaic-card:hover .mosaic-admin-bar,
+.mosaic-card:focus-within .mosaic-admin-bar,
+.mosaic-card.is-pinned .mosaic-admin-bar {
+  opacity: 1;
+  pointer-events: auto;
 }
+
+.mosaic-card.is-dragging .mosaic-admin-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mosaic-admin-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--mosaic-radius);
+  background: rgba(14, 14, 14, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+}
+
+.mosaic-admin-pill {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--mosaic-muted);
+  font-family: var(--mosaic-font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 4px 6px;
+  min-height: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.mosaic-admin-pill:hover {
+  color: var(--mosaic-text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mosaic-admin-pill.is-active {
+  color: var(--mosaic-accent);
+  background: var(--mosaic-accent-dim);
+}
+
+.mosaic-admin-pill--danger:hover {
+  color: #ff9f9f;
+  background: rgba(255, 110, 110, 0.14);
+}
+
+/* ── Admin edit modal ────────────────────────────────────────────────────── */
+
+.mosaic-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(0, 0, 0, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.mosaic-modal[hidden] {
+  display: none;
+}
+
+.mosaic-modal-card {
+  width: min(440px, 100%);
+  background: var(--mosaic-surface);
+  border: 1px solid var(--mosaic-border-hover);
+  border-radius: 6px;
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.mosaic-modal-card h2 {
+  margin: 0 0 14px;
+  font-family: var(--mosaic-font-heading);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--mosaic-text);
+}
+
+.mosaic-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.mosaic-field label {
+  font-family: var(--mosaic-font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mosaic-muted);
+}
+
+.mosaic-field input {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: var(--mosaic-radius);
+  border: 1px solid var(--mosaic-border-hover);
+  background: var(--mosaic-bg);
+  color: var(--mosaic-text);
+  font-family: var(--mosaic-font-ui);
+  font-size: 14px;
+  outline: none;
+}
+
+.mosaic-field input:focus {
+  border-color: var(--mosaic-accent);
+}
+
+.mosaic-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* ── Full-Resolution Lightbox Overlay ────────────────────────────────────── */
 
 .photo-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.88);
   z-index: 1000;
+  background: rgba(6, 6, 6, 0.94);
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
+  opacity: 0;
+  transition: opacity 200ms ease;
 }
 
 .photo-overlay[hidden] {
   display: none;
 }
 
-.photo-overlay-toolbar {
-  padding: 12px;
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+.photo-overlay.is-open {
+  opacity: 1;
 }
 
-.photo-overlay button {
-  background: #222;
-  color: #fff;
-  border: 1px solid #414141;
-  border-radius: 8px;
-  padding: 6px 10px;
+.photo-overlay-toolbar {
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.photo-overlay-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.photo-overlay-title {
+  margin: 0;
+  font-family: var(--mosaic-font-heading);
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--mosaic-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.photo-overlay-location {
+  margin: 0;
+  font-family: var(--mosaic-font-mono);
+  font-size: 11px;
+  color: var(--mosaic-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.photo-overlay-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .photo-overlay-scroll {
   overflow: auto;
-  padding: 16px;
+  padding: 8px 20px 24px;
   display: grid;
   place-items: center;
 }
 
 .photo-overlay-image {
+  display: block;
   max-width: 100%;
-  max-height: calc(100vh - 90px);
+  max-height: calc(100vh - 120px);
+  object-fit: contain;
+  border-radius: 2px;
+  transform: scale(0.96);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.photo-overlay.is-open .photo-overlay-image {
+  transform: scale(1);
 }
 
 body.overlay-open {
   overflow: hidden;
 }
 
+/* ── Loading Skeleton ────────────────────────────────────────────────────── */
+
+.mosaic-skeleton {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.mosaic-skeleton-tile {
+  background: var(--mosaic-surface);
+  border: 1px solid var(--mosaic-border);
+  border-radius: var(--mosaic-radius);
+  animation: mosaicPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes mosaicPulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.85; }
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+
+@media (max-width: 640px) {
+  .mosaic-main {
+    padding: 18px 14px 64px;
+  }
+
+  .mosaic-header {
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+  }
+
+  .mosaic-prompt {
+    font-size: 15px;
+  }
+
+  .mosaic-admin-bar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .photo-overlay-toolbar {
+    padding: 12px 14px;
+  }
+
+  .photo-overlay-scroll {
+    padding: 6px 10px 18px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .mosaic-card { transition: none !important; }
+  .mosaic-container,
+  .mosaic-card,
+  .mosaic-card-inner,
+  .photo-overlay,
+  .photo-overlay-image,
+  .mosaic-skeleton-tile {
+    transition: none !important;
+    animation: none !important;
+  }
 }

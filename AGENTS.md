@@ -99,19 +99,18 @@ These extend system-wide principles in AGENTS.md and SOUL.md:
 - `/pages/writing/relative-momentum/` — Ebook viewer. Two-page
   spread with keyboard/mouse navigation and lightbox.
 - `/pages/digital-builds/` — Hidden but live digital portfolio.
-- `/pages/spincline/` — Three API-driven media carousels.
-- `/pages/photography/` — Mosaic layout with drag pinning and
-  overlay viewer.
+- `/spincline/` — Three API-driven media carousels (unlisted).
+- `/photography/` — Consolidated JCS v1.4 interactive Photography Mosaic with obstacle-aware MaxRects pin-and-repack engine and full-resolution lightbox (unlisted).
 - `/pages/scroll-shock/` — Scroll physics demo.
 - `/pages/system/` — Agent constitution browser. Manifesto +
-  GitHub-style file browser for jcs-agent-dna. [IN PROGRESS]
+  GitHub-style file browser for jcs-agent-dna.
 - `/contact/` — Email contact via mailto form.
 
 ### Admin Pages (Cloudflare Access protected)
 - `/admin/` — Admin hub.
-- `/admin/upload/` — Media upload console.
+- `/admin/upload/` — Media upload console (single-photo WebP variant uploads to `/api/admin/photos/upload` + Spincline media).
 - `/admin/hidden-pages/` — Registry of unlisted routes.
-- `/admin/photography/` — Mosaic layout editor.
+- `/admin/photography/` — Mosaic layout editor (drag-and-pin curation, S/M/L sizing, metadata edit, delete, layout persistence to `/api/admin/photos/layout`).
 
 ### API Routes
 See README.md for full API reference.
@@ -145,10 +144,9 @@ shows current version without manual sync.
 Claude Code prompt to build the page.
 
 ### Photo Mosaic Feature
-**Status:** Active development.
-**What it is:** MaxRects BSSF bin-packing, drag-and-drop with
-three-state machine, lightbox, admin layout editor.
-**Current state:** Core functionality exists. Ongoing refinement.
+**Status:** Consolidated and tested on `/photography/` and `/admin/photography/`.
+**What it is:** Decoupled, embeddable obstacle-aware MaxRects 2D bin-packing engine (`/assets/mosaic/mosaic-packer.js`, `mosaic.js`, `mosaic.css`) preserving exact photo aspect ratios, exact pin-at-drop coordinates with height-minimizing repack, JCS v1.4 styling, full-res lightbox, and admin CRUD/layout persistence under `/api/admin/photos/*`.
+**Current state:** Consolidated onto `/photography/` (still unlisted in `/admin/hidden-pages/` until promoted to public nav). Duplicate `/pages/photography/`, orphaned `/mosaic.html`, and unprotected `/api/photos/*` write routes removed.
 
 ---
 

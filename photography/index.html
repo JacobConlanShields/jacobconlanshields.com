@@ -3,27 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Photography — Jacob Shields</title>
-  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="icon" type="image/png" href="https://pub-aad15324564c43c49955b96d781f71eb.r2.dev/JCS%20Logo%20Black%20Background.png" />
+  <title>Photography — Jacob Conlan Shields</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=EB+Garamond:ital,wght@0,400;1,400&family=DM+Sans:wght@400;500&family=DM+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/mosaic/mosaic.css" />
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-X00G23WVDJ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-X00G23WVDJ');
+  </script>
 </head>
-<body>
-  <main>
-    <p class="nav"><a href="/">← Back to home</a></p>
-    <h1>Photography</h1>
-    <div class="status" id="photo-status">Loading...</div>
-    <section class="mosaic-shell" id="mosaic-shell">
+<body class="mosaic-page">
+  <main class="mosaic-main">
+    <p class="mosaic-nav">
+      <a href="/">← Back to home</a>
+    </p>
+
+    <header class="mosaic-header">
+      <div class="mosaic-header-copy">
+        <h1>Photography</h1>
+        <p class="mosaic-prompt">Drag any photograph and release it anywhere on the canvas to reshape the mosaic. Click to view full size.</p>
+      </div>
+      <div class="mosaic-controls">
+        <button class="mosaic-btn mosaic-btn--ghost" id="mosaic-reset" type="button" hidden>Reset layout</button>
+      </div>
+    </header>
+
+    <div class="mosaic-status" id="photo-status" aria-live="polite"></div>
+
+    <section class="mosaic-shell" id="mosaic-shell" aria-label="Photography mosaic">
       <div class="mosaic-container" id="mosaic-container"></div>
     </section>
   </main>
 
-  <section class="photo-overlay" id="photo-overlay" hidden>
+  <section class="photo-overlay" id="photo-overlay" role="dialog" aria-modal="true" aria-label="Photograph viewer" hidden>
     <div class="photo-overlay-toolbar">
-      <button class="photo-overlay-toggle" type="button">100%</button>
-      <button class="photo-overlay-close" type="button" aria-label="Close viewer">Close</button>
+      <div class="photo-overlay-meta">
+        <h2 class="photo-overlay-title"></h2>
+        <p class="photo-overlay-location"></p>
+      </div>
+      <div class="photo-overlay-actions">
+        <button class="mosaic-btn mosaic-btn--ghost photo-overlay-prev" type="button" aria-label="Previous photograph">Prev</button>
+        <button class="mosaic-btn mosaic-btn--ghost photo-overlay-next" type="button" aria-label="Next photograph">Next</button>
+        <button class="mosaic-btn photo-overlay-toggle" type="button">100%</button>
+        <button class="mosaic-btn photo-overlay-close" type="button" aria-label="Close viewer">Close</button>
+      </div>
     </div>
     <div class="photo-overlay-scroll">
-      <img class="photo-overlay-image" alt="Expanded photo" />
+      <img class="photo-overlay-image" alt="Expanded photograph" />
     </div>
   </section>
 

@@ -3,28 +3,76 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Admin Photography Layout — Jacob Shields</title>
-  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="icon" type="image/png" href="https://pub-aad15324564c43c49955b96d781f71eb.r2.dev/JCS%20Logo%20Black%20Background.png" />
+  <title>Admin Photography Layout — Jacob Conlan Shields</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=EB+Garamond:ital,wght@0,400;1,400&family=DM+Sans:wght@400;500&family=DM+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/mosaic/mosaic.css" />
 </head>
-<body>
-  <main>
-    <p class="nav"><a href="/admin">← Back to admin</a><span class="dot">•</span><a href="/photography">Public photography page</a></p>
-    <h1>Admin Photography Layout</h1>
-    <p class="small-note">Drag and repack tiles here to persist global order to <code>photography/meta/layout.json</code>.</p>
-    <div class="status" id="photo-status">Loading...</div>
-    <section class="mosaic-shell" id="mosaic-shell">
+<body class="mosaic-page">
+  <main class="mosaic-main">
+    <p class="mosaic-nav">
+      <a href="/admin">← Admin</a>
+      <span class="dot">•</span>
+      <a href="/admin/upload">Upload Media</a>
+      <span class="dot">•</span>
+      <a href="/photography">Public Photography Page</a>
+    </p>
+
+    <header class="mosaic-header">
+      <div class="mosaic-header-copy">
+        <h1>Photography Layout</h1>
+        <p class="mosaic-prompt">Drag any photograph to pin it in place, adjust tile size (S / M / L), edit metadata, or delete items. Save layout persists to photography/meta/layout.json.</p>
+      </div>
+      <div class="mosaic-controls">
+        <button class="mosaic-btn mosaic-btn--ghost" id="mosaic-reset" type="button" hidden>Clear pin</button>
+        <button class="mosaic-btn mosaic-btn--accent" id="mosaic-save" type="button" disabled>Saved</button>
+      </div>
+    </header>
+
+    <div class="mosaic-status" id="photo-status" aria-live="polite"></div>
+
+    <section class="mosaic-shell" id="mosaic-shell" aria-label="Admin photography mosaic">
       <div class="mosaic-container" id="mosaic-container"></div>
     </section>
   </main>
 
-  <section class="photo-overlay" id="photo-overlay" hidden>
+  <section class="mosaic-modal" id="photo-edit-modal" role="dialog" aria-modal="true" aria-label="Edit photograph metadata" hidden>
+    <div class="mosaic-modal-card">
+      <h2>Edit Photograph</h2>
+      <form>
+        <div class="mosaic-field">
+          <label for="edit-photo-title">Title</label>
+          <input id="edit-photo-title" type="text" required />
+        </div>
+        <div class="mosaic-field">
+          <label for="edit-photo-location">Location</label>
+          <input id="edit-photo-location" type="text" placeholder="Optional" />
+        </div>
+        <div class="mosaic-modal-actions">
+          <button class="mosaic-btn mosaic-btn--ghost" type="button" data-modal-close>Cancel</button>
+          <button class="mosaic-btn mosaic-btn--accent" type="submit">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="photo-overlay" id="photo-overlay" role="dialog" aria-modal="true" aria-label="Photograph viewer" hidden>
     <div class="photo-overlay-toolbar">
-      <button class="photo-overlay-toggle" type="button">100%</button>
-      <button class="photo-overlay-close" type="button" aria-label="Close viewer">Close</button>
+      <div class="photo-overlay-meta">
+        <h2 class="photo-overlay-title"></h2>
+        <p class="photo-overlay-location"></p>
+      </div>
+      <div class="photo-overlay-actions">
+        <button class="mosaic-btn mosaic-btn--ghost photo-overlay-prev" type="button" aria-label="Previous photograph">Prev</button>
+        <button class="mosaic-btn mosaic-btn--ghost photo-overlay-next" type="button" aria-label="Next photograph">Next</button>
+        <button class="mosaic-btn photo-overlay-toggle" type="button">100%</button>
+        <button class="mosaic-btn photo-overlay-close" type="button" aria-label="Close viewer">Close</button>
+      </div>
     </div>
     <div class="photo-overlay-scroll">
-      <img class="photo-overlay-image" alt="Expanded photo" />
+      <img class="photo-overlay-image" alt="Expanded photograph" />
     </div>
   </section>
 
