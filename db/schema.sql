@@ -36,3 +36,14 @@ CREATE TABLE IF NOT EXISTS multipart_uploads (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS schlep_games (
+  code TEXT PRIMARY KEY,
+  state_json TEXT NOT NULL,
+  near_token TEXT,
+  far_token TEXT,
+  version INTEGER NOT NULL DEFAULT 1,
+  winner TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);

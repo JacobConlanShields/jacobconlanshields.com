@@ -97,6 +97,7 @@ These extend system-wide principles in AGENTS.md and SOUL.md:
  placeholder until a provider is connected (2026-12-14).
 - `/pages/schlep/` — Unlisted Schlep board game. Built copy of the
  private schlep repo. Hidden from public navigation; `noindex`.
+ Friend games persist in D1 through `/api/schlep/*`.
 - `/pages/writing/` — Links to Relative Momentum and platforms.
 - `/pages/writing/relative-momentum/` — Ebook viewer. Two-page
   spread with keyboard/mouse navigation and lightbox.
