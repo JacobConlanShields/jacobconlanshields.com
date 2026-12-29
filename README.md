@@ -100,6 +100,17 @@ Below is a detailed description of every tracked file in the repository, as an e
 - Self-contained inline styles; no analytics tag; `noindex` until the
   provider form is wired and tested end to end.
 
+### `pages/schlep/`
+- Unlisted board game. Reachable at `/pages/schlep` and `/pages/schlep/`.
+- Built files copied from the private `JacobConlanShields/schlep` repo.
+  That repo is the source of truth. Do not edit the copied assets by hand.
+- Refresh: in the schlep repo run `npm install && npm test && npm run build`,
+  replace `pages/schlep/` with the contents of `dist/`, then ship this
+  website repo. Keep Vite `base: "./"` so scripts and the computer-opponent
+  worker load under `/pages/schlep/`.
+- `noindex, nofollow` in the page and in `_headers`. Not linked from
+  public navigation. Registered in `src/admin/hidden-pages.js`.
+
 ### `pages/writing/index.html`
 - The Writing landing page.
 - Links to the Relative Momentum ebook viewer and external reading platforms (Amazon and Substack).
