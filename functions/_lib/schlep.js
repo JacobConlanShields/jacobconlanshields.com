@@ -1,0 +1,217 @@
+import {
+  applyMove,
+  createGame,
+  endChain,
+  normalizeRules,
+} from "./schlep-engine.js";
+
+const CODE_RE = /^[A-Z0-9]{3,12}$/;
+
+export function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+    },
+  });
+}
+
+export function error(message, status = 400) {
+  return json({ error: message }, status);
+}
+
+export function normalizeCode(code) {
+  return String(code || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 12);
+}
+
+export function validCode(code) {
+  return CODE_RE.test(code);
+}
+
+export function publicState(row, token) {
+  const game = JSON.parse(row.state_json);
+  game.history = [];
+  const seat = row.near_token === token ? 0 : row.far_token === token ? 1 : null;
+  return {
+    code: row.code,
+    token,
+    seat,
+    waitingForOpponent: !row.near_token || !row.far_token,
+    game,
+    version: row.version,
+  };
+}
+
+export async function ensureTable(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS schlep_games (
+        code TEXT PRIMARY KEY,
+        state_json TEXT NOT NULL,
+        near_token TEXT,
+        far_token TEXT,
+        version INTEGER NOT NULL DEFAULT 1,
+        winner TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+    )
+    .run();
+}
+
+export async function readGame(db, code) {
+  return db.prepare("SELECT * FROM schlep_games WHERE code = ?").bind(code).first();
+}
+
+function freshState(rules, firstPlayer) {
+  const game = createGame(normalizeRules(rules || {}), firstPlayer === 1 ? 1 : 0);
+  game.history = [];
+  return game;
+}
+
+export async function joinGame(db, { code, token, rules, firstPlayer }) {
+  const now = new Date().toISOString();
+  let row = await readGame(db, code);
+  if (!row) {
+    const game = freshState(rules, firstPlayer);
+    const near = token || crypto.randomUUID();
+    await db
+      .prepare(
+        `INSERT INTO schlep_games (code, state_json, near_token, far_token, version, winner, created_at, updated_at)
+         VALUES (?, ?, ?, NULL, 1, NULL, ?, ?)`,
+      )
+      .bind(code, JSON.stringify(game), near, now, now)
+      .run();
+    row = await readGame(db, code);
+    return publicState(row, near);
+  }
+
+  if (token && (row.near_token === token || row.far_token === token)) {
+    return publicState(row, token);
+  }
+  if (!row.far_token) {
+    const far = crypto.randomUUID();
+    const result = await db
+      .prepare(
+        `UPDATE schlep_games SET far_token = ?, updated_at = ? WHERE code = ? AND far_token IS NULL`,
+      )
+      .bind(far, now, code)
+      .run();
+    if (!result.meta?.changes) {
+      row = await readGame(db, code);
+      if (token && (row.near_token === token || row.far_token === token)) {
+        return publicState(row, token);
+      }
+      throw Object.assign(new Error("That game already has two players."), { status: 409 });
+    }
+    row = await readGame(db, code);
+    return publicState(row, far);
+  }
+  if (!row.near_token) {
+    const near = crypto.randomUUID();
+    await db
+      .prepare(`UPDATE schlep_games SET near_token = ?, updated_at = ? WHERE code = ? AND near_token IS NULL`)
+      .bind(near, now, code)
+      .run();
+    row = await readGame(db, code);
+    return publicState(row, near);
+  }
+  throw Object.assign(new Error("That game already has two players."), { status: 409 });
+}
+
+function seatFor(row, token) {
+  if (row.near_token === token) return 0;
+  if (row.far_token === token) return 1;
+  return null;
+}
+
+async function writeState(db, row, game) {
+  const now = new Date().toISOString();
+  const winner = game.winner == null ? null : String(game.winner);
+  const stored = { ...game, history: [] };
+  const result = await db
+    .prepare(
+      `UPDATE schlep_games
+       SET state_json = ?, version = version + 1, winner = ?, updated_at = ?
+       WHERE code = ? AND version = ?`,
+    )
+    .bind(JSON.stringify(stored), winner, now, row.code, row.version)
+    .run();
+  if (!result.meta?.changes) {
+    throw Object.assign(new Error("The game changed. Try again."), { status: 409 });
+  }
+  return readGame(db, row.code);
+}
+
+export async function applyPlayerMove(db, { code, token, move }) {
+  const row = await readGame(db, code);
+  if (!row) throw Object.assign(new Error("Game not found."), { status: 404 });
+  const seat = seatFor(row, token);
+  if (seat == null) throw Object.assign(new Error("Seat token is not valid for this game."), { status: 403 });
+  if (!row.far_token || !row.near_token) {
+    throw Object.assign(new Error("Waiting for the other player."), { status: 409 });
+  }
+  const game = JSON.parse(row.state_json);
+  game.history = [];
+  if (game.winner != null) throw Object.assign(new Error("This game is already finished."), { status: 409 });
+  if (game.turn !== seat) throw Object.assign(new Error("It is not your turn."), { status: 409 });
+  let next;
+  try {
+    next = applyMove(game, move, false);
+  } catch {
+    throw Object.assign(new Error("Illegal move."), { status: 400 });
+  }
+  const updated = await writeState(db, row, next);
+  return publicState(updated, token);
+}
+
+export async function applyEndChain(db, { code, token }) {
+  const row = await readGame(db, code);
+  if (!row) throw Object.assign(new Error("Game not found."), { status: 404 });
+  const seat = seatFor(row, token);
+  if (seat == null) throw Object.assign(new Error("Seat token is not valid for this game."), { status: 403 });
+  const game = JSON.parse(row.state_json);
+  game.history = [];
+  if (game.winner != null) throw Object.assign(new Error("This game is already finished."), { status: 409 });
+  if (game.turn !== seat) throw Object.assign(new Error("It is not your turn."), { status: 409 });
+  if (game.chainPieceId == null) throw Object.assign(new Error("No chain to end."), { status: 400 });
+  const next = endChain(game);
+  next.history = [];
+  const updated = await writeState(db, row, next);
+  return publicState(updated, token);
+}
+
+export async function resetFinishedGame(db, { code, token }) {
+  const row = await readGame(db, code);
+  if (!row) throw Object.assign(new Error("Game not found."), { status: 404 });
+  const seat = seatFor(row, token);
+  if (seat == null) throw Object.assign(new Error("Seat token is not valid for this game."), { status: 403 });
+  const game = JSON.parse(row.state_json);
+  if (game.winner == null) {
+    throw Object.assign(new Error("Show the result before resetting."), { status: 409 });
+  }
+  const next = freshState(game.rules, game.firstPlayer);
+  const updated = await writeState(db, row, next);
+  return publicState(updated, token);
+}
+
+export async function requireDb(env) {
+  if (!env.DB || typeof env.DB.prepare !== "function") {
+    throw Object.assign(new Error("Game storage is not configured."), { status: 503 });
+  }
+  await ensureTable(env.DB);
+  return env.DB;
+}
+
+export async function readBody(request) {
+  try {
+    return await request.json();
+  } catch {
+    throw Object.assign(new Error("Expected JSON."), { status: 400 });
+  }
+}

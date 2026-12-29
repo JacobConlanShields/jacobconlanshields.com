@@ -15,6 +15,11 @@ export const hiddenPages = [
     "description": "Searchable index of people, books, ideas, and terms named across Episodes 1 to 97. Email signup not open yet; Index linked directly."
   },
   {
+    "path": "/pages/schlep/",
+    "title": "Schlep",
+    "description": "Race every piece to the far back row."
+  },
+  {
     "path": "/pages/spincline/",
     "title": "Spincline",
     "description": "← Back to home"
