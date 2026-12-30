@@ -4,7 +4,7 @@ import {
   replayEvents,
 } from "./schlep-engine.js";
 
-export const ENGINE_VERSION = "2";
+export const ENGINE_VERSION = "3";
 export const RULES_VERSION = "3";
 
 const MAX_EVENTS = 800;
@@ -185,8 +185,9 @@ export async function recordFriendSetup(db, archiveId, event) {
 
 export async function recordFriendStartXs(db, archiveId, startXs) {
   if (!archiveId || !startXs) return;
+  // Opening start files stay put. Tiebreaker setup finishes later and must not replace them.
   await db
-    .prepare("UPDATE schlep_archive_games SET start_xs_json = ?, updated_at = ? WHERE id = ?")
+    .prepare("UPDATE schlep_archive_games SET start_xs_json = ?, updated_at = ? WHERE id = ? AND start_xs_json IS NULL")
     .bind(JSON.stringify(startXs), nowIso(), archiveId)
     .run();
 }
@@ -251,13 +252,18 @@ function cleanStartXs(input) {
 }
 
 function replayArchive(rules, firstPlayer, events, startXs) {
-  // startXs is the finished setup. Computer placement is not always logged,
-  // so a completed setup replays from those files and skips place/ready events.
-  if (startXs) {
-    const raceEvents = events.filter((event) => event.kind !== "place" && event.kind !== "ready");
-    return replayEvents(rules, firstPlayer, raceEvents, startXs);
+  // Opening start files already include the first setup. Drop that opening
+  // prefix, and keep place and ready events that follow the race, including
+  // the tiebreaker. Records with no start files still replay every event.
+  if (!startXs) return replayEvents(rules, firstPlayer, events, null);
+  let raceStarted = false;
+  const kept = [];
+  for (const event of events) {
+    if (!raceStarted && (event.kind === "place" || event.kind === "ready")) continue;
+    if (event.kind === "move" || event.kind === "end-chain" || event.kind === "undo") raceStarted = true;
+    kept.push(event);
   }
-  return replayEvents(rules, firstPlayer, events, null);
+  return replayEvents(rules, firstPlayer, kept, startXs);
 }
 
 function cleanMove(move) {
