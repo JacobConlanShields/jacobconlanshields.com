@@ -12,6 +12,11 @@ var DEFAULT_RULES = {
   playerCount: 2,
   fourFinish: "opposite"
 };
+var OPENING_RULES = {
+  ...DEFAULT_RULES,
+  width: 5,
+  length: 8
+};
 var DIRS = [
   [1, 0],
   [-1, 0],
