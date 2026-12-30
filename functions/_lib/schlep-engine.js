@@ -171,7 +171,8 @@ function cloneState(state, keepHistory = false) {
     history: keepHistory ? state.history.map((entry) => cloneState(entry, false)) : [],
     setup: state.setup === true,
     setupReady: state.setupReady ? [state.setupReady[0], state.setupReady[1]] : [false, false],
-    startXs: cloneStartXs(state.startXs)
+    startXs: cloneStartXs(state.startXs),
+    tiebreaker: state.tiebreaker === true
   };
 }
 function cloneStartXs(startXs) {
@@ -309,8 +310,27 @@ function createGame(partial = {}, firstPlayer = 0, options = {}) {
     history: [],
     setup,
     setupReady: [false, false],
-    startXs: locked
+    startXs: locked,
+    tiebreaker: false
   };
+}
+function tiebreakerPieceCount(rules) {
+  return Math.ceil(resolvedPieceCount(rules) / 2);
+}
+function beginTiebreaker(state) {
+  if (state.winner !== "draw" || state.tiebreaker || isFourPlayer(state.rules)) return state;
+  const rules = normalizeRules({
+    ...state.rules,
+    pieceCount: tiebreakerPieceCount(state.rules)
+  });
+  const next = createGame(rules, state.firstPlayer, { setup: true });
+  next.tiebreaker = true;
+  next.history = [];
+  return next;
+}
+function offeredTiebreaker(state, offer) {
+  if (!offer || state.winner !== "draw" || state.tiebreaker || isFourPlayer(state.rules)) return state;
+  return beginTiebreaker(state);
 }
 function firstMoveDirAllowed(player, dx, dy, dirs) {
   const forward = forwardDelta(player);
@@ -530,7 +550,7 @@ function settleTurn(state, mover) {
     }
   }
 }
-function applyMove(state, move, recordHistory = true) {
+function applyMove(state, move, recordHistory = true, offerTiebreakerOnDraw = true) {
   if (inSetup(state)) {
     throw new Error("Place pieces before starting");
   }
@@ -569,15 +589,15 @@ function applyMove(state, move, recordHistory = true) {
     }
   }
   settleTurn(next, piece.owner);
-  return next;
+  return offeredTiebreaker(next, offerTiebreakerOnDraw);
 }
-function endChain(state) {
+function endChain(state, offerTiebreakerOnDraw = true) {
   if (inSetup(state) || state.chainPieceId == null || isGameOver(state)) return state;
   const next = cloneState(state, false);
   next.history = [...state.history, cloneState(state, false)];
   const mover = state.turn;
   settleTurn(next, mover);
-  return next;
+  return offeredTiebreaker(next, offerTiebreakerOnDraw);
 }
 function undo(state) {
   const previous = state.history[state.history.length - 1];
@@ -714,15 +734,24 @@ function setupSquares(state, player) {
 function replayEvents(rules, firstPlayer, events, startXs) {
   const hasSetupEvents = events.some((event) => event.kind === "place" || event.kind === "ready");
   let state = startXs ? createGame(rules, firstPlayer, { startXs }) : createGame(rules, firstPlayer, { setup: hasSetupEvents });
-  for (const event of events) {
-    if (event.kind === "move") state = applyMove(state, event.move, true);
+  let openingSetupDone = !inSetup(state);
+  for (let index = 0; index < events.length; index++) {
+    const event = events[index];
+    if (startXs && !openingSetupDone && (event.kind === "place" || event.kind === "ready")) {
+      continue;
+    }
+    if ((event.kind === "place" || event.kind === "ready") && state.winner === "draw" && !state.tiebreaker) {
+      state = beginTiebreaker(state);
+    }
+    if (event.kind === "move") state = applyMove(state, event.move, true, false);
     else if (event.kind === "end-chain") {
       if (state.chainPieceId == null) throw new Error("No chain to end");
-      state = endChain(state);
+      state = endChain(state, false);
     } else if (event.kind === "undo") state = undo(state);
     else if (event.kind === "place") state = placeSetupPiece(state, event.pieceId, event.x, true);
     else if (event.kind === "ready") state = confirmSetup(state, event.player, true);
     else throw new Error("Unknown event");
+    if (!inSetup(state)) openingSetupDone = true;
   }
   return state;
 }
@@ -747,6 +776,7 @@ function describeMove(move) {
 export {
   applyComputerSetup,
   applyMove,
+  beginTiebreaker,
   clonePieces,
   cloneRules,
   cloneStartXs,
@@ -789,6 +819,7 @@ export {
   squareName,
   startXsFromState,
   startingSquares,
+  tiebreakerPieceCount,
   undo,
   undoToHuman,
   undoToHumans,

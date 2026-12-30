@@ -122,10 +122,12 @@ Below is a detailed description of every tracked file in the repository, as an e
   `schlep_archive_events`. Resetting a code keeps the previous archive.
   The archive stores a hash of the code, not the code or seat tokens.
   Computer games are posted to `/api/schlep/record`, replayed, size-limited,
-  and marked `client-reported`. New records use engine version 2 and rules
+  and marked `client-reported`. New records use engine version 3 and rules
   version 3. Custom games may include setup events and `startXs`. Older
   archive rows without `startXs` still replay from the centered start.
-  Archive failures do not block play.
+  A two-player tie opens one tiebreaker. The archive keeps the opening start
+  files and the later tiebreaker place and ready events. Archive failures do
+  not block play.
 - Download the archive from `/api/admin/schlep-archive` after Cloudflare Access login.
   The function checks the Access token itself, so `pages.dev` and `www` cannot download it.
   Optional `limit` and `offset` query values page the export.
@@ -133,6 +135,8 @@ Below is a detailed description of every tracked file in the repository, as an e
 - Pieces move by tap or drag. After a jump, the same piece stays ready for another equal-length hop.
 - Computer strength includes Easy, Medium, Hard, and Extreme. Extreme searches whole turns, including jump chains.
 - A new two-player game opens on a 5×8 board. Presets are 8×12, 5×8, 3×5, and Custom. Width and length show only for Custom. Silver starts at the bottom and goes first. The human plays Silver by default. Saved games and archived replays keep the board size they were played on. Games that omit a board size still use 8×12.
+- A two-player tie opens one tiebreaker on the same board. Each side races with half its pieces, rounded up. Before that race, each player moves those pieces on their own baseline and says Ready. Both players must say Ready in a friend game. If the tiebreaker also ties, the game ends as a tie. The board shows the winner's color or "It's a tie".
+- Match has How many players, and for two players Friend or computer.
 - Four-player mode uses a 12×12 board with the corners out of bounds and 10 pieces per player. Any seat can be human or computer. The Finish setting can race to the opposite edge or park on any other side. Two-player play uses silver and gold, and four-player play uses silver, copper, gold, and platinum. Advanced options can give each seat gold, silver, copper, platinum, rose, obsidian, or cobalt. Seat colors stay in the browser; friend games and the archive still record seats and moves. Equal turns is on by default, and custom piece counts start by placing pieces on the back row. Four-player games are not written to the archive.
 
 ### `functions/api/schlep/*.js`
