@@ -127,6 +127,7 @@ Below is a detailed description of every tracked file in the repository, as an e
 - On a phone, your turn is green and the other side's turn is red. A turn label sits above the board.
 - Pieces move by tap or drag. After a jump, the same piece stays ready for another equal-length hop.
 - Computer strength includes Easy, Medium, Hard, and Extreme. Extreme searches whole turns, including jump chains.
+- Four-player mode uses a 12×12 board with the corners out of bounds and 10 pieces per player. Any seat can be human or computer. Two-player play is unchanged. Four-player games are not written to the archive.
 
 ### `functions/api/schlep/*.js`
 - Public friend-game API for `/pages/schlep/`. No login. Uses D1.

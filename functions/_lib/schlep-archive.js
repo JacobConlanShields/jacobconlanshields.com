@@ -5,7 +5,7 @@ import {
 } from "./schlep-engine.js";
 
 export const ENGINE_VERSION = "1";
-export const RULES_VERSION = "1";
+export const RULES_VERSION = "2";
 
 const MAX_EVENTS = 800;
 const MAX_BODY_CHARS = 80_000;
