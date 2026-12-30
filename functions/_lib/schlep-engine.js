@@ -8,7 +8,9 @@ var DEFAULT_RULES = {
   camping: "goalFull",
   chainJumps: true,
   chainDirs: "same",
-  equalTurns: false
+  equalTurns: true,
+  playerCount: 2,
+  fourFinish: "opposite"
 };
 var DIRS = [
   [1, 0],
@@ -25,24 +27,124 @@ var DIRS = [
 function cloneRules(rules) {
   return { ...rules };
 }
+function isFourPlayer(rules) {
+  return rules.playerCount === 4;
+}
 function resolvedPieceCount(rules) {
+  if (isFourPlayer(rules)) return 10;
   const raw = rules.pieceCount ?? rules.width;
   return Math.max(1, Math.min(rules.width, Math.floor(raw)));
 }
+function usesCustomPieces(rules) {
+  return !isFourPlayer(rules) && rules.pieceCount != null;
+}
+function inSetup(state) {
+  return state.setup === true;
+}
 function homeRow(player, rules) {
+  if (isFourPlayer(rules)) {
+    if (player === 0) return 0;
+    if (player === 2) return rules.length - 1;
+    return -1;
+  }
   return player === 0 ? 0 : rules.length - 1;
 }
 function goalRow(player, rules) {
+  if (isFourPlayer(rules)) {
+    if (player === 0) return rules.length - 1;
+    if (player === 2) return 0;
+    return -1;
+  }
   return player === 0 ? rules.length - 1 : 0;
 }
 function forwardDelta(player) {
+  if (player === 2) return -1;
   return player === 0 ? 1 : -1;
 }
+function forwardVector(player, rules) {
+  if (!isFourPlayer(rules)) return [0, forwardDelta(player)];
+  if (player === 0) return [0, 1];
+  if (player === 1) return [1, 0];
+  if (player === 2) return [0, -1];
+  return [-1, 0];
+}
 function inBounds(x, y, rules) {
-  return x >= 0 && y >= 0 && x < rules.width && y < rules.length;
+  if (x < 0 || y < 0 || x >= rules.width || y >= rules.length) return false;
+  if (isFourPlayer(rules)) {
+    const lastX = rules.width - 1;
+    const lastY = rules.length - 1;
+    if ((x === 0 || x === lastX) && (y === 0 || y === lastY)) return false;
+  }
+  return true;
 }
 function opponentOf(player) {
   return player === 0 ? 1 : 0;
+}
+function nextPlayer(player, rules) {
+  if (isFourPlayer(rules)) return (player + 1) % 4;
+  return opponentOf(player === 2 || player === 3 ? 0 : player);
+}
+function playersInGame(rules) {
+  return isFourPlayer(rules) ? [0, 1, 2, 3] : [0, 1];
+}
+function onHomeEdge(x, y, player, rules) {
+  if (!isFourPlayer(rules)) return y === homeRow(player, rules);
+  if (player === 0) return y === 0;
+  if (player === 1) return x === 0;
+  if (player === 2) return y === rules.length - 1;
+  return x === rules.width - 1;
+}
+function onGoalEdge(x, y, player, rules) {
+  if (!isFourPlayer(rules)) return y === goalRow(player, rules);
+  if (rules.fourFinish === "anyOther") {
+    if (!inBounds(x, y, rules) || onHomeEdge(x, y, player, rules)) return false;
+    return x === 0 || y === 0 || x === rules.width - 1 || y === rules.length - 1;
+  }
+  if (player === 0) return y === rules.length - 1;
+  if (player === 1) return x === rules.width - 1;
+  if (player === 2) return y === 0;
+  return x === 0;
+}
+function isGoalSquare(x, y, player, rules) {
+  return onGoalEdge(x, y, player, rules);
+}
+function progressOf(x, y, player, rules) {
+  if (!isFourPlayer(rules)) return player === 0 ? y : rules.length - 1 - y;
+  if (player === 0) return y;
+  if (player === 1) return x;
+  if (player === 2) return rules.length - 1 - y;
+  return rules.width - 1 - x;
+}
+function edgeSquares(edge, rules) {
+  const squares = [];
+  if (edge === 0) {
+    for (let x = 1; x <= 10; x++) squares.push({ x, y: 0 });
+  } else if (edge === 1) {
+    for (let y = 1; y <= 10; y++) squares.push({ x: 0, y });
+  } else if (edge === 2) {
+    for (let x = 1; x <= 10; x++) squares.push({ x, y: rules.length - 1 });
+  } else {
+    for (let y = 1; y <= 10; y++) squares.push({ x: rules.width - 1, y });
+  }
+  return squares;
+}
+function goalSquares(player, rules) {
+  if (!isFourPlayer(rules)) {
+    const squares = [];
+    const y = goalRow(player, rules);
+    for (let x = 0; x < rules.width; x++) squares.push({ x, y });
+    return squares;
+  }
+  if (rules.fourFinish === "anyOther") {
+    const squares = [];
+    for (const edge of [0, 1, 2, 3]) {
+      if (edge === player) continue;
+      squares.push(...edgeSquares(edge, rules));
+    }
+    return squares;
+  }
+  const opposite = (player + 2) % 4;
+  return edgeSquares(opposite, rules);
 }
 function clonePieces(pieces) {
   return pieces.map((piece) => ({ ...piece }));
@@ -61,8 +163,15 @@ function cloneState(state, keepHistory = false) {
     chainLength: state.chainLength,
     chainDx: state.chainDx,
     chainDy: state.chainDy,
-    history: keepHistory ? state.history.map((entry) => cloneState(entry, false)) : []
+    history: keepHistory ? state.history.map((entry) => cloneState(entry, false)) : [],
+    setup: state.setup === true,
+    setupReady: state.setupReady ? [state.setupReady[0], state.setupReady[1]] : [false, false],
+    startXs: cloneStartXs(state.startXs)
   };
+}
+function cloneStartXs(startXs) {
+  if (!startXs) return null;
+  return { 0: [...startXs[0] ?? []], 1: [...startXs[1] ?? []] };
 }
 function occupancy(state) {
   const grid = Array.from(
@@ -84,6 +193,21 @@ function startingSquares(rules) {
 }
 function normalizeRules(input = {}) {
   const rules = { ...DEFAULT_RULES, ...input };
+  if (typeof input.equalTurns === "boolean") {
+    rules.equalTurns = input.equalTurns;
+  }
+  rules.playerCount = rules.playerCount === 4 ? 4 : 2;
+  if (rules.playerCount === 4) {
+    rules.width = 12;
+    rules.length = 12;
+    rules.pieceCount = 10;
+    rules.twoSquareFirstMove = false;
+    rules.equalTurns = false;
+    rules.camping = rules.camping === "noReturn" ? "noReturn" : "strict";
+    rules.fourFinish = rules.fourFinish === "anyOther" ? "anyOther" : "opposite";
+    return rules;
+  }
+  rules.fourFinish = "opposite";
   rules.width = clampInt(rules.width, 3, 16);
   rules.length = clampInt(rules.length, 4, 24);
   if (rules.pieceCount != null) {
@@ -95,29 +219,80 @@ function clampInt(value, min, max) {
   if (!Number.isFinite(value)) return min;
   return Math.max(min, Math.min(max, Math.round(value)));
 }
-function createGame(partial = {}, firstPlayer = 0) {
+function startingFirstPlayer(firstPlayer, rules) {
+  if (isFourPlayer(rules)) {
+    return firstPlayer === 1 || firstPlayer === 2 || firstPlayer === 3 ? firstPlayer : 0;
+  }
+  return firstPlayer === 1 ? 1 : 0;
+}
+function startXsFromState(state) {
+  const side = (owner) => state.pieces.filter((piece) => piece.owner === owner).sort((a, b) => a.id - b.id).map((piece) => piece.x);
+  return { 0: side(0), 1: side(1) };
+}
+function normalizeStartXs(rules, startXs) {
+  const count = resolvedPieceCount(rules);
+  const clean = (owner) => {
+    const raw = startXs[owner];
+    if (!Array.isArray(raw) || raw.length !== count) {
+      throw new Error("Start positions must list every piece");
+    }
+    const xs = raw.map((value) => {
+      if (!Number.isInteger(value) || value < 0 || value >= rules.width) {
+        throw new Error("Start square is off the board");
+      }
+      return value;
+    });
+    if (new Set(xs).size !== xs.length) throw new Error("Start squares must be unique");
+    return xs;
+  };
+  return { 0: clean(0), 1: clean(1) };
+}
+function placeSide(pieces, owner, xs, y, nextId) {
+  for (const x of xs) {
+    pieces.push({
+      id: nextId.value++,
+      owner,
+      x,
+      y,
+      hasMoved: false,
+      leftHome: false
+    });
+  }
+}
+function createGame(partial = {}, firstPlayer = 0, options = {}) {
   const rules = normalizeRules(partial);
-  const squares = startingSquares(rules);
   const pieces = [];
-  let id = 0;
-  for (const owner of [0, 1]) {
-    const y = homeRow(owner, rules);
-    for (const x of squares) {
-      pieces.push({
-        id: id++,
-        owner,
-        x,
-        y,
-        hasMoved: false,
-        leftHome: false
-      });
+  const nextId = { value: 0 };
+  const locked = options.startXs ? normalizeStartXs(rules, options.startXs) : null;
+  if (isFourPlayer(rules)) {
+    for (const owner of playersInGame(rules)) {
+      for (let i = 1; i <= 10; i++) {
+        const x = owner === 1 ? 0 : owner === 3 ? 11 : i;
+        const y = owner === 0 ? 0 : owner === 2 ? 11 : i;
+        pieces.push({
+          id: nextId.value++,
+          owner,
+          x,
+          y,
+          hasMoved: false,
+          leftHome: false
+        });
+      }
+    }
+  } else {
+    const defaults = startingSquares(rules);
+    for (const owner of [0, 1]) {
+      const y = homeRow(owner, rules);
+      placeSide(pieces, owner, locked ? locked[owner === 1 ? 1 : 0] : defaults, y, nextId);
     }
   }
+  const start = startingFirstPlayer(firstPlayer, rules);
+  const setup = !locked && options.setup !== false && usesCustomPieces(rules);
   return {
     rules,
     pieces,
-    turn: firstPlayer,
-    firstPlayer,
+    turn: start,
+    firstPlayer: start,
     ply: 0,
     lastMove: null,
     winner: null,
@@ -126,7 +301,10 @@ function createGame(partial = {}, firstPlayer = 0) {
     chainLength: null,
     chainDx: null,
     chainDy: null,
-    history: []
+    history: [],
+    setup,
+    setupReady: [false, false],
+    startXs: locked
   };
 }
 function firstMoveDirAllowed(player, dx, dy, dirs) {
@@ -137,7 +315,7 @@ function firstMoveDirAllowed(player, dx, dy, dirs) {
 }
 function destinationAllowed(piece, toX, toY, rules) {
   if (!inBounds(toX, toY, rules)) return false;
-  if (rules.camping === "noReturn" && piece.leftHome && toY === homeRow(piece.owner, rules)) {
+  if (rules.camping === "noReturn" && piece.leftHome && onHomeEdge(toX, toY, piece.owner, rules)) {
     return false;
   }
   return true;
@@ -232,6 +410,7 @@ function collectJumps(state, piece, grid) {
   return moves;
 }
 function legalMovesForPiece(state, piece) {
+  if (inSetup(state)) return [];
   if (piece.owner !== state.turn) return [];
   if (state.chainPieceId != null && piece.id !== state.chainPieceId) return [];
   const grid = occupancy(state);
@@ -248,7 +427,7 @@ function isGameOver(state) {
   return state.winner != null;
 }
 function legalMoves(state) {
-  if (isGameOver(state)) return [];
+  if (isGameOver(state) || inSetup(state)) return [];
   const moves = [];
   for (const piece of state.pieces) {
     if (piece.owner !== state.turn) continue;
@@ -266,11 +445,11 @@ function piecesOnRow(state, y) {
   return state.pieces.filter((piece) => piece.y === y);
 }
 function playerHasWon(state, player) {
-  const goal = goalRow(player, state.rules);
   const own = state.pieces.filter((piece) => piece.owner === player);
-  if (state.rules.camping === "strict" || state.rules.camping === "noReturn") {
-    return own.length > 0 && own.every((piece) => piece.y === goal);
+  if (isFourPlayer(state.rules) || usesCustomPieces(state.rules) || state.rules.camping === "strict" || state.rules.camping === "noReturn") {
+    return own.length > 0 && own.every((piece) => onGoalEdge(piece.x, piece.y, player, state.rules));
   }
+  const goal = goalRow(player, state.rules);
   const row = piecesOnRow(state, goal);
   if (row.length !== state.rules.width) return false;
   return row.some((piece) => piece.owner === player);
@@ -290,6 +469,22 @@ function clearChain(state) {
   state.chainDy = null;
 }
 function settleTurn(state, mover) {
+  if (isFourPlayer(state.rules)) {
+    if (playerHasWon(state, mover)) {
+      state.winner = mover;
+      clearChain(state);
+      return;
+    }
+    clearChain(state);
+    let next = nextPlayer(mover, state.rules);
+    for (let i = 0; i < 4; i++) {
+      state.turn = next;
+      if (legalMoves(state).length > 0) return;
+      next = nextPlayer(next, state.rules);
+    }
+    state.winner = "draw";
+    return;
+  }
   const moverWon = playerHasWon(state, mover);
   const other = opponentOf(mover);
   const otherWon = playerHasWon(state, other);
@@ -331,6 +526,9 @@ function settleTurn(state, mover) {
   }
 }
 function applyMove(state, move, recordHistory = true) {
+  if (inSetup(state)) {
+    throw new Error("Place pieces before starting");
+  }
   const legal = findLegalMove(state, move);
   if (!legal) {
     throw new Error("Illegal move");
@@ -346,7 +544,7 @@ function applyMove(state, move, recordHistory = true) {
   piece.x = legal.toX;
   piece.y = legal.toY;
   piece.hasMoved = true;
-  if (piece.y !== homeRow(piece.owner, next.rules)) {
+  if (!onHomeEdge(piece.x, piece.y, piece.owner, next.rules)) {
     piece.leftHome = true;
   }
   next.lastMove = { ...legal };
@@ -369,7 +567,7 @@ function applyMove(state, move, recordHistory = true) {
   return next;
 }
 function endChain(state) {
-  if (state.chainPieceId == null || isGameOver(state)) return state;
+  if (inSetup(state) || state.chainPieceId == null || isGameOver(state)) return state;
   const next = cloneState(state, false);
   next.history = [...state.history, cloneState(state, false)];
   const mover = state.turn;
@@ -391,14 +589,134 @@ function undoToHuman(state, human, vsComputer) {
   }
   return current;
 }
-function replayEvents(rules, firstPlayer, events) {
-  let state = createGame(rules, firstPlayer === 1 ? 1 : 0);
+function undoToHumans(state, humans, vsComputer) {
+  let current = undo(state);
+  if (!vsComputer) return current;
+  while (current.history.length > 0 && (!humans.includes(current.turn) || current.chainPieceId != null)) {
+    current = undo(current);
+  }
+  return current;
+}
+function baselineTaken(state, owner, x, ignoreId) {
+  const y = homeRow(owner, state.rules);
+  return state.pieces.find((piece) => piece.x === x && piece.y === y && piece.id !== ignoreId) ?? null;
+}
+function remember(state, recordHistory) {
+  const next = cloneState(state, false);
+  next.history = recordHistory ? [...state.history, cloneState(state, false)] : [];
+  return next;
+}
+function placeSetupPiece(state, pieceId, x, recordHistory = true) {
+  if (!inSetup(state)) throw new Error("Setup is already finished");
+  const piece = state.pieces.find((entry) => entry.id === pieceId);
+  if (!piece) throw new Error("Missing piece");
+  if (state.setupReady?.[piece.owner === 1 ? 1 : 0]) {
+    throw new Error("That side is already ready");
+  }
+  if (!Number.isInteger(x) || x < 0 || x >= state.rules.width) {
+    throw new Error("Start square is off the board");
+  }
+  const y = homeRow(piece.owner, state.rules);
+  if (piece.y !== y) throw new Error("Pieces stay on their baseline during setup");
+  if (piece.x === x) return state;
+  const occupant = baselineTaken(state, piece.owner, x, piece.id);
+  if (occupant && occupant.owner !== piece.owner) {
+    throw new Error("That square is occupied");
+  }
+  const next = remember(state, recordHistory);
+  const moving = next.pieces.find((entry) => entry.id === pieceId);
+  if (!moving) throw new Error("Missing piece");
+  if (occupant) {
+    const other = next.pieces.find((entry) => entry.id === occupant.id);
+    if (!other) throw new Error("Missing piece");
+    other.x = moving.x;
+  }
+  moving.x = x;
+  return next;
+}
+function confirmSetup(state, player, recordHistory = true) {
+  if (!inSetup(state)) return state;
+  const seat = player === 1 ? 1 : 0;
+  if (state.setupReady?.[seat]) return maybeBeginRace(state, recordHistory);
+  const next = remember(state, recordHistory);
+  const ready = [
+    next.setupReady?.[0] === true,
+    next.setupReady?.[1] === true
+  ];
+  ready[seat] = true;
+  next.setupReady = ready;
+  return maybeBeginRace(next, false);
+}
+function maybeBeginRace(state, _recordHistory) {
+  if (!inSetup(state)) return state;
+  if (!state.setupReady?.[0] || !state.setupReady?.[1]) return state;
+  const next = cloneState(state, false);
+  next.setup = false;
+  next.startXs = startXsFromState(next);
+  next.turn = next.firstPlayer;
+  next.ply = 0;
+  next.lastMove = null;
+  next.history = [];
+  return next;
+}
+function sensibleStartXs(rules) {
+  const count = resolvedPieceCount(rules);
+  const width = rules.width;
+  if (count <= 1) return [Math.floor((width - 1) / 2)];
+  if (count >= width) return Array.from({ length: width }, (_, i) => i);
+  const chosen = [];
+  const taken = /* @__PURE__ */ new Set();
+  for (let i = 0; i < count; i++) {
+    let x = Math.round(i * (width - 1) / (count - 1));
+    if (taken.has(x)) {
+      let found = -1;
+      for (let delta = 1; delta < width; delta++) {
+        if (x - delta >= 0 && !taken.has(x - delta)) {
+          found = x - delta;
+          break;
+        }
+        if (x + delta < width && !taken.has(x + delta)) {
+          found = x + delta;
+          break;
+        }
+      }
+      x = found === -1 ? x : found;
+    }
+    taken.add(x);
+    chosen.push(x);
+  }
+  return chosen.sort((a, b) => a - b);
+}
+function applyComputerSetup(state, player, recordHistory = true) {
+  if (!inSetup(state)) return state;
+  const xs = sensibleStartXs(state.rules);
+  const own = state.pieces.filter((piece) => piece.owner === player).sort((a, b) => a.id - b.id);
+  let next = state;
+  for (let i = 0; i < own.length; i++) {
+    const piece = next.pieces.find((entry) => entry.id === own[i].id);
+    if (!piece) continue;
+    next = placeSetupPiece(next, piece.id, xs[i], recordHistory);
+  }
+  return confirmSetup(next, player, recordHistory);
+}
+function setupSquares(state, player) {
+  if (!inSetup(state)) return [];
+  const y = homeRow(player, state.rules);
+  const squares = [];
+  for (let x = 0; x < state.rules.width; x++) squares.push({ x, y });
+  return squares;
+}
+function replayEvents(rules, firstPlayer, events, startXs) {
+  const hasSetupEvents = events.some((event) => event.kind === "place" || event.kind === "ready");
+  let state = startXs ? createGame(rules, firstPlayer, { startXs }) : createGame(rules, firstPlayer, { setup: hasSetupEvents });
   for (const event of events) {
     if (event.kind === "move") state = applyMove(state, event.move, true);
     else if (event.kind === "end-chain") {
       if (state.chainPieceId == null) throw new Error("No chain to end");
       state = endChain(state);
     } else if (event.kind === "undo") state = undo(state);
+    else if (event.kind === "place") state = placeSetupPiece(state, event.pieceId, event.x, true);
+    else if (event.kind === "ready") state = confirmSetup(state, event.player, true);
     else throw new Error("Unknown event");
   }
   return state;
@@ -406,7 +724,7 @@ function replayEvents(rules, firstPlayer, events) {
 function resultLabel(winner, names) {
   if (winner == null) return "";
   if (winner === "draw") return "The game is a tie.";
-  return `${names[winner]} wins.`;
+  return `${names[winner] ?? "A player"} wins.`;
 }
 function squareName(x, y) {
   return `${String.fromCharCode(65 + x)}${y + 1}`;
@@ -422,32 +740,52 @@ function describeMove(move) {
   return `${from} to ${to}`;
 }
 export {
+  applyComputerSetup,
   applyMove,
   clonePieces,
   cloneRules,
+  cloneStartXs,
   cloneState,
+  confirmSetup,
   createGame,
   describeMove,
   endChain,
   findLegalMove,
   forwardDelta,
+  forwardVector,
   goalRow,
+  goalSquares,
   homeRow,
   inBounds,
+  inSetup,
+  isFourPlayer,
   isGameOver,
+  isGoalSquare,
   legalMoves,
   legalMovesForPiece,
   movesEqual,
+  nextPlayer,
   normalizeRules,
+  normalizeStartXs,
   occupancy,
+  onGoalEdge,
+  onHomeEdge,
   opponentOf,
   pieceAt,
+  placeSetupPiece,
   playerHasWon,
+  playersInGame,
+  progressOf,
   replayEvents,
   resolvedPieceCount,
   resultLabel,
+  sensibleStartXs,
+  setupSquares,
   squareName,
+  startXsFromState,
   startingSquares,
   undo,
-  undoToHuman
+  undoToHuman,
+  undoToHumans,
+  usesCustomPieces
 };
