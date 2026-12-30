@@ -125,6 +125,7 @@ Below is a detailed description of every tracked file in the repository, as an e
   The function checks the Access token itself, so `pages.dev` and `www` cannot download it.
   Optional `limit` and `offset` query values page the export.
 - On a phone, your turn is green and the other side's turn is red. A turn label sits above the board.
+- Pieces move by tap or drag. After a jump, the same piece stays ready for another equal-length hop.
 
 ### `functions/api/schlep/*.js`
 - Public friend-game API for `/pages/schlep/`. No login. Uses D1.
