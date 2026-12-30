@@ -45,5 +45,45 @@ CREATE TABLE IF NOT EXISTS schlep_games (
   version INTEGER NOT NULL DEFAULT 1,
   winner TEXT,
   created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  archive_id TEXT
+);
+
+CREATE TABLE IF NOT EXISTS schlep_archive_games (
+  id TEXT PRIMARY KEY,
+  code_hash TEXT,
+  source TEXT NOT NULL,
+  mode TEXT NOT NULL,
+  rules_json TEXT NOT NULL,
+  board_width INTEGER NOT NULL,
+  board_length INTEGER NOT NULL,
+  engine_version TEXT NOT NULL,
+  rules_version TEXT NOT NULL,
+  near_kind TEXT NOT NULL,
+  far_kind TEXT NOT NULL,
+  near_ai TEXT,
+  far_ai TEXT,
+  first_player INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  result TEXT,
+  started_at TEXT NOT NULL,
+  ended_at TEXT,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS schlep_archive_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  game_id TEXT NOT NULL,
+  seq INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  ply INTEGER,
+  actor INTEGER,
+  ai TEXT,
+  move_json TEXT,
+  client_at TEXT,
+  recorded_at TEXT NOT NULL,
+  UNIQUE(game_id, seq)
+);
+
+CREATE INDEX IF NOT EXISTS idx_schlep_archive_events_game
+  ON schlep_archive_events(game_id, seq);

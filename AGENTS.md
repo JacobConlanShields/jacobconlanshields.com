@@ -98,6 +98,7 @@ These extend system-wide principles in AGENTS.md and SOUL.md:
 - `/pages/schlep/` — Unlisted Schlep board game. Built copy of the
  private schlep repo. Hidden from public navigation; `noindex`.
  Friend games persist in D1 through `/api/schlep/*`.
+ Finished games are archived for later analysis; export is admin-only.
 - `/pages/writing/` — Links to Relative Momentum and platforms.
 - `/pages/writing/relative-momentum/` — Ebook viewer. Two-page
   spread with keyboard/mouse navigation and lightbox.
@@ -115,6 +116,7 @@ These extend system-wide principles in AGENTS.md and SOUL.md:
 - `/admin/upload/` — Media upload console.
 - `/admin/hidden-pages/` — Registry of unlisted routes.
 - `/admin/photography/` — Mosaic layout editor.
+- `/api/admin/schlep-archive` — Admin download of the Schlep game archive.
 
 ### API Routes
 See README.md for full API reference.

@@ -4,6 +4,38 @@ import {
   endChain,
   normalizeRules,
 } from "./schlep-engine.js";
+import {
+  abandonFriendArchive,
+  ensureArchive,
+  openFriendArchive,
+  recordFriendEndChain,
+  recordFriendMove,
+  reopenFriendArchive,
+} from "./schlep-archive.js";
+
+async function safeArchive(task) {
+  try {
+    await task();
+  } catch (err) {
+    console.error("schlep archive", err);
+  }
+}
+
+async function attachArchive(db, row, code) {
+  if (row.archive_id) return row.archive_id;
+  const game = JSON.parse(row.state_json);
+  const id = await openFriendArchive(db, {
+    code,
+    rules: game.rules,
+    firstPlayer: game.firstPlayer,
+  });
+  await db
+    .prepare("UPDATE schlep_games SET archive_id = ? WHERE code = ? AND archive_id IS NULL")
+    .bind(id, code)
+    .run();
+  const updated = await readGame(db, code);
+  return updated?.archive_id || id;
+}
 
 const CODE_RE = /^[A-Z0-9]{3,12}$/;
 
@@ -58,10 +90,12 @@ export async function ensureTable(db) {
         version INTEGER NOT NULL DEFAULT 1,
         winner TEXT,
         created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
+        updated_at TEXT NOT NULL,
+        archive_id TEXT
       )`,
     )
     .run();
+  await ensureArchive(db);
 }
 
 export async function readGame(db, code) {
@@ -88,10 +122,15 @@ export async function joinGame(db, { code, token, rules, firstPlayer }) {
       .bind(code, JSON.stringify(game), near, now, now)
       .run();
     row = await readGame(db, code);
+    await safeArchive(async () => {
+      const archiveId = await attachArchive(db, row, code);
+      row.archive_id = archiveId;
+    });
     return publicState(row, near);
   }
 
   if (token && (row.near_token === token || row.far_token === token)) {
+    await safeArchive(() => reopenFriendArchive(db, row.archive_id));
     return publicState(row, token);
   }
   if (!row.far_token) {
@@ -110,6 +149,7 @@ export async function joinGame(db, { code, token, rules, firstPlayer }) {
       throw Object.assign(new Error("That game already has two players."), { status: 409 });
     }
     row = await readGame(db, code);
+    await safeArchive(() => reopenFriendArchive(db, row.archive_id));
     return publicState(row, far);
   }
   if (!row.near_token) {
@@ -167,6 +207,15 @@ export async function applyPlayerMove(db, { code, token, move }) {
     throw Object.assign(new Error("Illegal move."), { status: 400 });
   }
   const updated = await writeState(db, row, next);
+  await safeArchive(async () => {
+    const archiveId = await attachArchive(db, updated, code);
+    await recordFriendMove(db, archiveId, {
+      move,
+      actor: seat,
+      ply: next.ply,
+      winner: next.winner,
+    });
+  });
   return publicState(updated, token);
 }
 
@@ -183,6 +232,14 @@ export async function applyEndChain(db, { code, token }) {
   const next = endChain(game);
   next.history = [];
   const updated = await writeState(db, row, next);
+  await safeArchive(async () => {
+    const archiveId = await attachArchive(db, updated, code);
+    await recordFriendEndChain(db, archiveId, {
+      actor: seat,
+      ply: next.ply,
+      winner: next.winner,
+    });
+  });
   return publicState(updated, token);
 }
 
@@ -197,7 +254,27 @@ export async function resetFinishedGame(db, { code, token }) {
   }
   const next = freshState(game.rules, game.firstPlayer);
   const updated = await writeState(db, row, next);
+  await safeArchive(async () => {
+    const archiveId = await openFriendArchive(db, {
+      code,
+      rules: next.rules,
+      firstPlayer: next.firstPlayer,
+    });
+    await db.prepare("UPDATE schlep_games SET archive_id = ? WHERE code = ?").bind(archiveId, code).run();
+  });
   return publicState(updated, token);
+}
+
+export async function abandonWaitingGame(db, { code, token }) {
+  const row = await readGame(db, code);
+  if (!row) throw Object.assign(new Error("Game not found."), { status: 404 });
+  const seat = seatFor(row, token);
+  if (seat == null) throw Object.assign(new Error("Seat token is not valid for this game."), { status: 403 });
+  if (row.near_token && row.far_token) {
+    throw Object.assign(new Error("A game with two players stays saved."), { status: 409 });
+  }
+  await safeArchive(() => abandonFriendArchive(db, row.archive_id));
+  return { ok: true };
 }
 
 export async function requireDb(env) {
