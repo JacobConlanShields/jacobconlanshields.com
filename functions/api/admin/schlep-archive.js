@@ -1,9 +1,16 @@
+import { allowArchiveExport } from "../../_lib/access.js";
 import { ensureArchive, exportArchive } from "../../_lib/schlep-archive.js";
 
 export async function onRequest({ request, env }) {
   if (request.method !== "GET") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405,
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
+  if (!(await allowArchiveExport(request))) {
+    return new Response(JSON.stringify({ error: "Cloudflare Access login required." }), {
+      status: 403,
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
     });
   }

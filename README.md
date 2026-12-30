@@ -122,6 +122,7 @@ Below is a detailed description of every tracked file in the repository, as an e
   Computer games are posted to `/api/schlep/record`, replayed, size-limited,
   and marked `client-reported`. Archive failures do not block play.
 - Download the archive from `/api/admin/schlep-archive` after Cloudflare Access login.
+  The function checks the Access token itself, so `pages.dev` and `www` cannot download it.
   Optional `limit` and `offset` query values page the export.
 
 ### `functions/api/schlep/*.js`

@@ -98,7 +98,7 @@ These extend system-wide principles in AGENTS.md and SOUL.md:
 - `/pages/schlep/` — Unlisted Schlep board game. Built copy of the
  private schlep repo. Hidden from public navigation; `noindex`.
  Friend games persist in D1 through `/api/schlep/*`.
- Finished games are archived for later analysis; export is admin-only.
+ Finished games are archived for later analysis; export requires a Cloudflare Access token.
 - `/pages/writing/` — Links to Relative Momentum and platforms.
 - `/pages/writing/relative-momentum/` — Ebook viewer. Two-page
   spread with keyboard/mouse navigation and lightbox.

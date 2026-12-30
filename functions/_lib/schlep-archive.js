@@ -283,7 +283,6 @@ export async function ingestClientReport(db, body) {
   }
 
   if (game.source !== "client-reported") bad("That session cannot be updated from the browser.");
-  if (game.status !== "in_progress" && incoming.length > 0) bad("That game is already closed.");
 
   const stored = game.id && !pendingRules
     ? await db
@@ -303,6 +302,7 @@ export async function ingestClientReport(db, body) {
   );
   const prepared = [];
   for (const raw of incoming) {
+    if (Number.isInteger(raw?.seq) && raw.seq < expected) continue;
     if (!Number.isInteger(raw?.seq) || raw.seq !== expected) bad("Events must arrive in order.");
     const clientAt = cleanClientAt(raw.clientAt);
     if (raw.kind === "move") {
@@ -341,6 +341,13 @@ export async function ingestClientReport(db, body) {
       bad("Unknown event kind.");
     }
     expected += 1;
+  }
+
+  if (game.source === "client-reported" && game.status !== "in_progress" && prepared.length > 0) {
+    bad("That game is already closed.");
+  }
+  if (game.source === "client-reported" && game.status !== "in_progress" && status === "in_progress") {
+    return { id: sessionId, accepted: 0 };
   }
 
   let finalState = null;
