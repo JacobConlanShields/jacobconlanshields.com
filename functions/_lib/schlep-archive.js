@@ -4,8 +4,8 @@ import {
   replayEvents,
 } from "./schlep-engine.js";
 
-export const ENGINE_VERSION = "1";
-export const RULES_VERSION = "2";
+export const ENGINE_VERSION = "2";
+export const RULES_VERSION = "3";
 
 const MAX_EVENTS = 800;
 const MAX_BODY_CHARS = 80_000;
@@ -65,6 +65,7 @@ export async function ensureArchive(db) {
     )
     .run();
   await ensureColumn(db, "schlep_games", "archive_id", "TEXT");
+  await ensureColumn(db, "schlep_archive_games", "start_xs_json", "TEXT");
 }
 
 async function ensureColumn(db, table, column, ddl) {
@@ -166,6 +167,30 @@ export async function recordFriendMove(db, archiveId, { move, actor, ply, winner
   }
 }
 
+export async function recordFriendSetup(db, archiveId, event) {
+  if (!archiveId) return;
+  await appendEvent(db, archiveId, {
+    kind: event.kind,
+    actor: event.actor,
+    ply: event.ply,
+    move: event.kind === "place"
+      ? { pieceId: event.pieceId, x: event.x }
+      : { player: event.player },
+  });
+  await db
+    .prepare("UPDATE schlep_archive_games SET updated_at = ? WHERE id = ?")
+    .bind(nowIso(), archiveId)
+    .run();
+}
+
+export async function recordFriendStartXs(db, archiveId, startXs) {
+  if (!archiveId || !startXs) return;
+  await db
+    .prepare("UPDATE schlep_archive_games SET start_xs_json = ?, updated_at = ? WHERE id = ?")
+    .bind(JSON.stringify(startXs), nowIso(), archiveId)
+    .run();
+}
+
 export async function recordFriendEndChain(db, archiveId, { actor, ply, winner }) {
   if (!archiveId) return;
   await appendEvent(db, archiveId, { kind: "end-chain", actor, ply });
@@ -209,6 +234,30 @@ function cleanSide(input, label) {
   if (kind === "human") return { kind, ai: null };
   if (!AI_LEVELS.has(input.ai)) bad(`${label} computer level is invalid.`);
   return { kind, ai: input.ai };
+}
+
+function cleanStartXs(input) {
+  if (input == null) return null;
+  if (!input || typeof input !== "object") bad("Start positions are invalid.");
+  const side = (owner) => {
+    const raw = input[owner] ?? input[String(owner)];
+    if (!Array.isArray(raw) || raw.length > 16) bad("Start positions must list every piece.");
+    return raw.map((value) => {
+      if (!Number.isInteger(value)) bad("Start squares must be integers.");
+      return value;
+    });
+  };
+  return { 0: side(0), 1: side(1) };
+}
+
+function replayArchive(rules, firstPlayer, events, startXs) {
+  // startXs is the finished setup. Computer placement is not always logged,
+  // so a completed setup replays from those files and skips place/ready events.
+  if (startXs) {
+    const raceEvents = events.filter((event) => event.kind !== "place" && event.kind !== "ready");
+    return replayEvents(rules, firstPlayer, raceEvents, startXs);
+  }
+  return replayEvents(rules, firstPlayer, events, null);
 }
 
 function cleanMove(move) {
@@ -256,6 +305,7 @@ export async function ingestClientReport(db, body) {
   let pendingNear = null;
   let pendingFar = null;
   let pendingFirst = null;
+  let pendingStartXs = null;
   if (!game) {
     if (status === "abandoned" && incoming.length === 0 && !body.rules) {
       return { id: sessionId, accepted: 0 };
@@ -268,13 +318,19 @@ export async function ingestClientReport(db, body) {
     pendingFar = cleanSide(body.far, "Far");
     pendingFirst = body.firstPlayer === 1 ? 1 : body.firstPlayer === 0 ? 0 : null;
     if (pendingFirst == null) bad("First player must be Near or Far.");
-    createGame(pendingRules, pendingFirst);
+    pendingStartXs = cleanStartXs(body.startXs);
+    try {
+      createGame(pendingRules, pendingFirst, pendingStartXs ? { startXs: pendingStartXs } : {});
+    } catch {
+      bad("Start positions are invalid.");
+    }
     game = {
       id: sessionId,
       source: "client-reported",
       status: "in_progress",
       rules_json: JSON.stringify(pendingRules),
       first_player: pendingFirst,
+      start_xs_json: pendingStartXs ? JSON.stringify(pendingStartXs) : null,
       near_kind: pendingNear.kind,
       far_kind: pendingFar.kind,
       near_ai: pendingNear.ai,
@@ -286,20 +342,33 @@ export async function ingestClientReport(db, body) {
 
   const stored = game.id && !pendingRules
     ? await db
-        .prepare("SELECT seq, kind, move_json FROM schlep_archive_events WHERE game_id = ? AND kind != 'abandon' ORDER BY seq")
+        .prepare("SELECT seq, kind, actor, move_json FROM schlep_archive_events WHERE game_id = ? AND kind != 'abandon' ORDER BY seq")
         .bind(sessionId)
         .all()
     : { results: [] };
-  const prior = (stored.results || []).map((row) => ({
-    kind: row.kind,
-    move: row.move_json ? JSON.parse(row.move_json) : undefined,
-  }));
+  const prior = (stored.results || []).map((row) => {
+    const payload = row.move_json ? JSON.parse(row.move_json) : undefined;
+    if (row.kind === "place") {
+      return { kind: "place", pieceId: payload?.pieceId, x: payload?.x };
+    }
+    if (row.kind === "ready") {
+      return { kind: "ready", player: payload?.player === 1 ? 1 : 0 };
+    }
+    return {
+      kind: row.kind,
+      move: payload,
+    };
+  });
+  const startXs = cleanStartXs(body.startXs) || (game.start_xs_json ? JSON.parse(game.start_xs_json) : null);
   if (prior.length + incoming.length > MAX_EVENTS) bad("Game record has too many events.");
 
   let expected = prior.length + 1;
-  const replay = prior.map((event) =>
-    event.kind === "move" ? { kind: "move", move: event.move } : { kind: event.kind },
-  );
+  const replay = prior.map((event) => {
+    if (event.kind === "move") return { kind: "move", move: event.move };
+    if (event.kind === "place") return { kind: "place", pieceId: event.pieceId, x: event.x };
+    if (event.kind === "ready") return { kind: "ready", player: event.player };
+    return { kind: event.kind };
+  });
   const prepared = [];
   for (const raw of incoming) {
     if (Number.isInteger(raw?.seq) && raw.seq < expected) continue;
@@ -314,7 +383,7 @@ export async function ingestClientReport(db, body) {
       replay.push({ kind: "move", move });
       let state;
       try {
-        state = replayEvents(JSON.parse(game.rules_json), game.first_player, replay);
+        state = replayArchive(JSON.parse(game.rules_json), game.first_player, replay, startXs);
       } catch {
         bad("Recorded move is illegal.");
       }
@@ -323,7 +392,7 @@ export async function ingestClientReport(db, body) {
       replay.push({ kind: "end-chain" });
       let state;
       try {
-        state = replayEvents(JSON.parse(game.rules_json), game.first_player, replay);
+        state = replayArchive(JSON.parse(game.rules_json), game.first_player, replay, startXs);
       } catch {
         bad("Recorded chain end is illegal.");
       }
@@ -332,11 +401,34 @@ export async function ingestClientReport(db, body) {
       replay.push({ kind: "undo" });
       let state;
       try {
-        state = replayEvents(JSON.parse(game.rules_json), game.first_player, replay);
+        state = replayArchive(JSON.parse(game.rules_json), game.first_player, replay, startXs);
       } catch {
         bad("Recorded undo is illegal.");
       }
       prepared.push({ kind: "undo", ply: state.ply, clientAt });
+    } else if (raw.kind === "place") {
+      if (!Number.isInteger(raw.pieceId) || !Number.isInteger(raw.x)) bad("Setup placement is invalid.");
+      const actor = raw.actor === 1 ? 1 : raw.actor === 0 ? 0 : null;
+      if (actor == null) bad("Setup actor must be Near or Far.");
+      replay.push({ kind: "place", pieceId: raw.pieceId, x: raw.x });
+      let state;
+      try {
+        state = replayArchive(JSON.parse(game.rules_json), game.first_player, replay, startXs);
+      } catch {
+        bad("Recorded setup placement is illegal.");
+      }
+      prepared.push({ kind: "place", move: { pieceId: raw.pieceId, x: raw.x }, actor, ply: state.ply, clientAt });
+    } else if (raw.kind === "ready") {
+      const player = raw.player === 1 || raw.actor === 1 ? 1 : raw.player === 0 || raw.actor === 0 ? 0 : null;
+      if (player == null) bad("Setup ready player must be Near or Far.");
+      replay.push({ kind: "ready", player });
+      let state;
+      try {
+        state = replayArchive(JSON.parse(game.rules_json), game.first_player, replay, startXs);
+      } catch {
+        bad("Recorded setup ready is illegal.");
+      }
+      prepared.push({ kind: "ready", move: { player }, actor: player, ply: state.ply, clientAt });
     } else {
       bad("Unknown event kind.");
     }
@@ -353,7 +445,7 @@ export async function ingestClientReport(db, body) {
   let finalState = null;
   if (status === "finished" || status === "abandoned") {
     try {
-      finalState = replayEvents(JSON.parse(game.rules_json), game.first_player, replay);
+      finalState = replayArchive(JSON.parse(game.rules_json), game.first_player, replay, startXs);
     } catch {
       bad("Game record could not be replayed.");
     }
@@ -368,8 +460,8 @@ export async function ingestClientReport(db, body) {
         `INSERT INTO schlep_archive_games (
           id, code_hash, source, mode, rules_json, board_width, board_length,
           engine_version, rules_version, near_kind, far_kind, near_ai, far_ai,
-          first_player, status, result, started_at, ended_at, updated_at
-        ) VALUES (?, NULL, 'client-reported', 'computer', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'in_progress', NULL, ?, NULL, ?)`,
+          first_player, status, result, started_at, ended_at, updated_at, start_xs_json
+        ) VALUES (?, NULL, 'client-reported', 'computer', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'in_progress', NULL, ?, NULL, ?, ?)`,
       )
       .bind(
         sessionId,
@@ -385,9 +477,13 @@ export async function ingestClientReport(db, body) {
         pendingFirst,
         now,
         now,
+        pendingStartXs ? JSON.stringify(pendingStartXs) : null,
       )
       .run();
-  } else if (body.near || body.far) {
+  } else if (startXs) {
+    await recordFriendStartXs(db, sessionId, startXs);
+  }
+  if (!pendingRules && (body.near || body.far)) {
     const near = body.near ? cleanSide(body.near, "Near") : { kind: game.near_kind, ai: game.near_ai };
     const far = body.far ? cleanSide(body.far, "Far") : { kind: game.far_kind, ai: game.far_ai };
     await db
@@ -440,6 +536,7 @@ export async function exportArchive(db, { limit, offset }) {
       near: { kind: game.near_kind, ai: game.near_ai },
       far: { kind: game.far_kind, ai: game.far_ai },
       firstPlayer: game.first_player,
+      startXs: game.start_xs_json ? JSON.parse(game.start_xs_json) : null,
       status: game.status,
       result: game.result,
       startedAt: game.started_at,

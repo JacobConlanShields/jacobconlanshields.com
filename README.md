@@ -112,25 +112,31 @@ Below is a detailed description of every tracked file in the repository, as an e
 - `noindex, nofollow` in the page and in `_headers`. Not linked from
   public navigation. Registered in `src/admin/hidden-pages.js`.
 - Friend games use Pages Functions at `/api/schlep/join`, `/state`,
-  `/move`, `/end-chain`, `/reset`, and `/abandon`. Progress is stored in the existing
-  D1 `DB` binding in `schlep_games`. The function creates that table if
-  needed. Moves are validated on the server. After a win or draw the
+  `/move`, `/setup-place`, `/setup-ready`, `/end-chain`, `/reset`, and `/abandon`.
+  Progress is stored in the existing D1 `DB` binding in `schlep_games`.
+  The function creates that table if needed. Moves and setup are validated
+  on the server. Custom piece counts start in setup. After a win or draw the
   result stays until a player chooses Play again, then that code resets.
+  Saved games from before setup still load from their stored board.
 - Finished and abandoned games are copied into `schlep_archive_games` and
   `schlep_archive_events`. Resetting a code keeps the previous archive.
   The archive stores a hash of the code, not the code or seat tokens.
   Computer games are posted to `/api/schlep/record`, replayed, size-limited,
-  and marked `client-reported`. Archive failures do not block play.
+  and marked `client-reported`. New records use engine version 2 and rules
+  version 3. Custom games may include setup events and `startXs`. Older
+  archive rows without `startXs` still replay from the centered start.
+  Archive failures do not block play.
 - Download the archive from `/api/admin/schlep-archive` after Cloudflare Access login.
   The function checks the Access token itself, so `pages.dev` and `www` cannot download it.
   Optional `limit` and `offset` query values page the export.
 - On a phone, your turn is green and the other side's turn is red. A turn label sits above the board.
 - Pieces move by tap or drag. After a jump, the same piece stays ready for another equal-length hop.
 - Computer strength includes Easy, Medium, Hard, and Extreme. Extreme searches whole turns, including jump chains.
-- Four-player mode uses a 12×12 board with the corners out of bounds and 10 pieces per player. Any seat can be human or computer. Two-player play is unchanged. Four-player games are not written to the archive.
+- Four-player mode uses a 12×12 board with the corners out of bounds and 10 pieces per player. Any seat can be human or computer. The Finish setting can race to the opposite edge or park on any other side. Two-player play uses gold and silver, equal turns by default, and custom piece counts that start by placing pieces on the back row. Four-player games are not written to the archive.
 
 ### `functions/api/schlep/*.js`
 - Public friend-game API for `/pages/schlep/`. No login. Uses D1.
+- `/api/schlep/setup-place` and `/api/schlep/setup-ready` place custom pieces and start the race.
 - `/api/schlep/record` accepts client-reported computer games. It does not return the archive.
 
 ### `pages/writing/index.html`

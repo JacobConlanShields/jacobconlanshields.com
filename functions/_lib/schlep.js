@@ -1,8 +1,11 @@
 import {
   applyMove,
+  confirmSetup,
   createGame,
   endChain,
+  inSetup,
   normalizeRules,
+  placeSetupPiece,
 } from "./schlep-engine.js";
 import {
   abandonFriendArchive,
@@ -10,6 +13,8 @@ import {
   openFriendArchive,
   recordFriendEndChain,
   recordFriendMove,
+  recordFriendSetup,
+  recordFriendStartXs,
   reopenFriendArchive,
 } from "./schlep-archive.js";
 
@@ -199,6 +204,7 @@ export async function applyPlayerMove(db, { code, token, move }) {
   const game = JSON.parse(row.state_json);
   game.history = [];
   if (game.winner != null) throw Object.assign(new Error("This game is already finished."), { status: 409 });
+  if (inSetup(game)) throw Object.assign(new Error("Place pieces before starting."), { status: 409 });
   if (game.turn !== seat) throw Object.assign(new Error("It is not your turn."), { status: 409 });
   let next;
   try {
@@ -215,6 +221,78 @@ export async function applyPlayerMove(db, { code, token, move }) {
       ply: next.ply,
       winner: next.winner,
     });
+  });
+  return publicState(updated, token);
+}
+
+export async function applySetupPlace(db, { code, token, pieceId, x }) {
+  const row = await readGame(db, code);
+  if (!row) throw Object.assign(new Error("Game not found."), { status: 404 });
+  const seat = seatFor(row, token);
+  if (seat == null) throw Object.assign(new Error("Seat token is not valid for this game."), { status: 403 });
+  if (!row.far_token || !row.near_token) {
+    throw Object.assign(new Error("Waiting for the other player."), { status: 409 });
+  }
+  const game = JSON.parse(row.state_json);
+  game.history = [];
+  if (game.winner != null) throw Object.assign(new Error("This game is already finished."), { status: 409 });
+  if (!inSetup(game)) throw Object.assign(new Error("Setup is already finished."), { status: 409 });
+  const piece = game.pieces.find((entry) => entry.id === pieceId);
+  if (!piece || piece.owner !== seat) {
+    throw Object.assign(new Error("That piece is not yours."), { status: 403 });
+  }
+  let next;
+  try {
+    next = placeSetupPiece(game, pieceId, x, false);
+  } catch (err) {
+    throw Object.assign(new Error(err.message || "Illegal setup."), { status: 400 });
+  }
+  next.history = [];
+  const updated = await writeState(db, row, next);
+  await safeArchive(async () => {
+    const archiveId = await attachArchive(db, updated, code);
+    await recordFriendSetup(db, archiveId, {
+      kind: "place",
+      actor: seat,
+      pieceId,
+      x,
+      ply: next.ply,
+    });
+  });
+  return publicState(updated, token);
+}
+
+export async function applySetupReady(db, { code, token }) {
+  const row = await readGame(db, code);
+  if (!row) throw Object.assign(new Error("Game not found."), { status: 404 });
+  const seat = seatFor(row, token);
+  if (seat == null) throw Object.assign(new Error("Seat token is not valid for this game."), { status: 403 });
+  if (!row.far_token || !row.near_token) {
+    throw Object.assign(new Error("Waiting for the other player."), { status: 409 });
+  }
+  const game = JSON.parse(row.state_json);
+  game.history = [];
+  if (game.winner != null) throw Object.assign(new Error("This game is already finished."), { status: 409 });
+  if (!inSetup(game)) throw Object.assign(new Error("Setup is already finished."), { status: 409 });
+  let next;
+  try {
+    next = confirmSetup(game, seat, false);
+  } catch (err) {
+    throw Object.assign(new Error(err.message || "Could not start the game."), { status: 400 });
+  }
+  next.history = [];
+  const updated = await writeState(db, row, next);
+  await safeArchive(async () => {
+    const archiveId = await attachArchive(db, updated, code);
+    await recordFriendSetup(db, archiveId, {
+      kind: "ready",
+      actor: seat,
+      player: seat,
+      ply: next.ply,
+    });
+    if (!inSetup(next) && next.startXs) {
+      await recordFriendStartXs(db, archiveId, next.startXs);
+    }
   });
   return publicState(updated, token);
 }
