@@ -112,13 +112,24 @@ Below is a detailed description of every tracked file in the repository, as an e
 - `noindex, nofollow` in the page and in `_headers`. Not linked from
   public navigation. Registered in `src/admin/hidden-pages.js`.
 - Friend games use Pages Functions at `/api/schlep/join`, `/state`,
-  `/move`, `/end-chain`, and `/reset`. Progress is stored in the existing
+  `/move`, `/end-chain`, `/reset`, and `/abandon`. Progress is stored in the existing
   D1 `DB` binding in `schlep_games`. The function creates that table if
   needed. Moves are validated on the server. After a win or draw the
   result stays until a player chooses Play again, then that code resets.
+- Finished and abandoned games are copied into `schlep_archive_games` and
+  `schlep_archive_events`. Resetting a code keeps the previous archive.
+  The archive stores a hash of the code, not the code or seat tokens.
+  Computer games are posted to `/api/schlep/record`, replayed, size-limited,
+  and marked `client-reported`. Archive failures do not block play.
+- Download the archive from `/api/admin/schlep-archive` after Cloudflare Access login.
+  The function checks the Access token itself, so `pages.dev` and `www` cannot download it.
+  Optional `limit` and `offset` query values page the export.
+- On a phone, your turn is green and the other side's turn is red. A turn label sits above the board.
+- Pieces move by tap or drag. After a jump, the same piece stays ready for another equal-length hop.
 
 ### `functions/api/schlep/*.js`
 - Public friend-game API for `/pages/schlep/`. No login. Uses D1.
+- `/api/schlep/record` accepts client-reported computer games. It does not return the archive.
 
 ### `pages/writing/index.html`
 - The Writing landing page.
@@ -212,6 +223,8 @@ Schema file: `db/schema.sql`.
 
 - `media_items`: source of truth for title/description/order/aspect ratio/public visibility.
 - `multipart_uploads`: tracks resumable multipart uploads (`initiated`, `completed`, `aborted`).
+- `schlep_games`: live friend games, keyed by code.
+- `schlep_archive_games` and `schlep_archive_events`: permanent game library. No raw codes or seat tokens.
 
 Apply locally with Wrangler D1 tooling (example):
 ```bash
@@ -238,6 +251,7 @@ wrangler d1 execute <DB_NAME> --file=db/schema.sql
   - `POST /api/photos/layout` (admin-only layout persistence for drag/repack order)
   - `PATCH /api/admin/item`
   - `DELETE /api/admin/item?id=<id>`
+  - `GET /api/admin/schlep-archive`
 
 ### Collection to bucket/prefix mapping
 - `spincline_design_build` → `SPINCLINE_BUCKET` + `design-and-build/`

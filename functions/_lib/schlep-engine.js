@@ -391,6 +391,18 @@ function undoToHuman(state, human, vsComputer) {
   }
   return current;
 }
+function replayEvents(rules, firstPlayer, events) {
+  let state = createGame(rules, firstPlayer === 1 ? 1 : 0);
+  for (const event of events) {
+    if (event.kind === "move") state = applyMove(state, event.move, true);
+    else if (event.kind === "end-chain") {
+      if (state.chainPieceId == null) throw new Error("No chain to end");
+      state = endChain(state);
+    } else if (event.kind === "undo") state = undo(state);
+    else throw new Error("Unknown event");
+  }
+  return state;
+}
 function resultLabel(winner, names) {
   if (winner == null) return "";
   if (winner === "draw") return "The game is a tie.";
@@ -431,6 +443,7 @@ export {
   opponentOf,
   pieceAt,
   playerHasWon,
+  replayEvents,
   resolvedPieceCount,
   resultLabel,
   squareName,
