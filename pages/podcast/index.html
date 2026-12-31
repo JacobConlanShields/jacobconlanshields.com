@@ -51,7 +51,7 @@
     .podcast-page .podcast-title {
       font-size: clamp(2.75rem, 6.8vw, 4.75rem);
       line-height: 1.06;
-      letter-spacing: .005em;
+      letter-spacing: .03em;
       margin-bottom: 12px;
     }
     /* All of Quality Values hollow outline, slightly larger;
@@ -64,15 +64,16 @@
       line-height: 1;
       color: transparent;
       -webkit-text-fill-color: transparent;
-      -webkit-text-stroke: .045em var(--qv-pink);
-      text-stroke: .045em var(--qv-pink);
+      -webkit-text-stroke: .05em var(--qv-pink);
+      text-stroke: .05em var(--qv-pink);
       text-shadow: none;
       filter: drop-shadow(0 0 .04em rgba(255,2,145,.48))
               drop-shadow(0 0 .16em rgba(255,2,145,.3))
               drop-shadow(0 0 .38em rgba(255,2,145,.18));
     }
     .podcast-title .podcast-word {
-      font-size: .79em;
+      font-size: .74em;
+      letter-spacing: -.02em;
     }
     /* The font Q is two overlapping glyph shapes (ring + tail), so
        text-stroke outlines cross where they overlap. This inline SVG
@@ -93,7 +94,7 @@
     .podcast-title .qv-q path {
       fill: none;
       stroke: var(--qv-pink);
-      stroke-width: 4.6;
+      stroke-width: 5.1;
       stroke-linejoin: round;
     }
     .sr-only {
