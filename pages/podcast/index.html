@@ -534,7 +534,7 @@
       if (playlistId !== PLAYLIST_CLIPS) return items;
       return (items || []).map((item) =>
         CLIP_COVER_IDS.has(item.videoId)
-          ? { ...item, thumb: `/assets/clip-covers/${item.videoId}.svg?v=2` }
+          ? { ...item, thumb: `/assets/clip-covers/${item.videoId}.svg?v=3` }
           : item,
       );
     }
