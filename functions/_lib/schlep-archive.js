@@ -4,7 +4,7 @@ import {
   replayEvents,
 } from "./schlep-engine.js";
 
-export const ENGINE_VERSION = "3";
+export const ENGINE_VERSION = "4";
 export const RULES_VERSION = "3";
 
 const MAX_EVENTS = 800;

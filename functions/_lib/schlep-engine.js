@@ -99,6 +99,13 @@ function onHomeEdge(x, y, player, rules) {
   if (player === 2) return y === rules.length - 1;
   return x === rules.width - 1;
 }
+function onFrontRow(x, y, player, rules) {
+  if (!isFourPlayer(rules) || rules.fourFinish === "anyOther") return false;
+  if (player === 0) return y === rules.length - 2;
+  if (player === 1) return x === rules.width - 2;
+  if (player === 2) return y === 1;
+  return x === 1;
+}
 function onGoalEdge(x, y, player, rules) {
   if (!isFourPlayer(rules)) return y === goalRow(player, rules);
   if (rules.fourFinish === "anyOther") {
@@ -469,15 +476,65 @@ function findLegalMove(state, move) {
 function piecesOnRow(state, y) {
   return state.pieces.filter((piece) => piece.y === y);
 }
+function lateralVector(player, rules) {
+  const [, fy] = forwardVector(player, rules);
+  return fy !== 0 ? [1, 0] : [0, 1];
+}
+function goalHeldByOther(state, player, x, y) {
+  const occupant = pieceAt(state, x, y);
+  return occupant != null && occupant.owner !== player;
+}
+function waitingPieceCredits(state, piece, player) {
+  if (!onFrontRow(piece.x, piece.y, player, state.rules)) return false;
+  const [fx, fy] = forwardVector(player, state.rules);
+  const [lx, ly] = lateralVector(player, state.rules);
+  const aheadX = piece.x + fx;
+  const aheadY = piece.y + fy;
+  if (isGoalSquare(aheadX, aheadY, player, state.rules) && goalHeldByOther(state, player, aheadX, aheadY)) {
+    return true;
+  }
+  for (const side of [-1, 1]) {
+    const diagX = aheadX + lx * side;
+    const diagY = aheadY + ly * side;
+    if (isGoalSquare(diagX, diagY, player, state.rules) && goalHeldByOther(state, player, diagX, diagY)) {
+      return true;
+    }
+  }
+  return false;
+}
+function fourOppositeHasWon(state, player) {
+  const goals = goalSquares(player, state.rules);
+  let ownOnGoal = 0;
+  for (const square of goals) {
+    const occupant = pieceAt(state, square.x, square.y);
+    if (!occupant) return false;
+    if (occupant.owner === player) ownOnGoal += 1;
+  }
+  if (ownOnGoal < 1) return false;
+  const own = state.pieces.filter((piece) => piece.owner === player);
+  if (own.length === 0) return false;
+  return own.every(
+    (piece) => onGoalEdge(piece.x, piece.y, player, state.rules) || waitingPieceCredits(state, piece, player)
+  );
+}
 function playerHasWon(state, player) {
   const own = state.pieces.filter((piece) => piece.owner === player);
-  if (isFourPlayer(state.rules) || usesCustomPieces(state.rules) || state.rules.camping === "strict" || state.rules.camping === "noReturn") {
+  if (isFourPlayer(state.rules)) {
+    if (state.rules.fourFinish === "anyOther") {
+      return own.length > 0 && own.every((piece) => onGoalEdge(piece.x, piece.y, player, state.rules));
+    }
+    return fourOppositeHasWon(state, player);
+  }
+  if (usesCustomPieces(state.rules) || state.rules.camping === "strict" || state.rules.camping === "noReturn") {
     return own.length > 0 && own.every((piece) => onGoalEdge(piece.x, piece.y, player, state.rules));
   }
   const goal = goalRow(player, state.rules);
   const row = piecesOnRow(state, goal);
   if (row.length !== state.rules.width) return false;
   return row.some((piece) => piece.owner === player);
+}
+function finishedPlayers(state) {
+  return playersInGame(state.rules).filter((player) => playerHasWon(state, player));
 }
 function bothStuck(state) {
   const current = legalMoves(state);
@@ -495,8 +552,14 @@ function clearChain(state) {
 }
 function settleTurn(state, mover) {
   if (isFourPlayer(state.rules)) {
-    if (playerHasWon(state, mover)) {
-      state.winner = mover;
+    const finished = finishedPlayers(state);
+    if (finished.length === 1) {
+      state.winner = finished[0];
+      clearChain(state);
+      return;
+    }
+    if (finished.length > 1) {
+      state.winner = "draw";
       clearChain(state);
       return;
     }
@@ -574,7 +637,7 @@ function applyMove(state, move, recordHistory = true, offerTiebreakerOnDraw = tr
   }
   next.lastMove = { ...legal };
   next.ply += 1;
-  const continueChain = next.rules.chainJumps && legal.kind === "jump" && !playerHasWon(next, piece.owner);
+  const continueChain = next.rules.chainJumps && legal.kind === "jump" && finishedPlayers(next).length === 0;
   if (continueChain) {
     next.chainPieceId = piece.id;
     next.chainLength = Math.max(
@@ -814,6 +877,7 @@ export {
   normalizeRules,
   normalizeStartXs,
   occupancy,
+  onFrontRow,
   onGoalEdge,
   onHomeEdge,
   opponentOf,
