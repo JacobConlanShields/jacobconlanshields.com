@@ -107,8 +107,8 @@ Below is a detailed description of every tracked file in the repository, as an e
 - Refresh: in the schlep repo run `npm install && npm test && npm run build && npm run bundle-engine`,
   replace `pages/schlep/` with the contents of `dist/`, copy
   `dist-engine/schlep-engine.js` to `functions/_lib/schlep-engine.js`,
-  then ship this website repo. Keep Vite `base: "./"` so scripts and the
-  computer-opponent worker load under `/pages/schlep/`.
+  then ship this website repo. Keep Vite `base: "./"` so scripts, the
+  computer-opponent worker, and the Learn tutor worker load under `/pages/schlep/`.
 - `noindex, nofollow` in the page and in `_headers`. Not linked from
   public navigation. Registered in `src/admin/hidden-pages.js`.
 - Friend games use Pages Functions at `/api/schlep/join`, `/state`,
@@ -134,8 +134,9 @@ Below is a detailed description of every tracked file in the repository, as an e
 - On a phone, your turn is green and the other side's turn is red. A turn label sits above the board.
 - Pieces move by tap or drag. After a jump, the same piece stays ready for another equal-length hop.
 - Computer strength includes Easy, Medium, Hard, Extreme, and Impossible. Extreme searches whole turns, including jump chains. Impossible uses the same search as Extreme, with a 4.5 second browser budget.
+- Learn mode is optional in a two-player game against the computer. It rates completed turns, warns before a crucial move, and lets Undo take back earlier turns, including the computer's replies.
 - A new two-player game opens on a 5×8 board. Presets are 8×12, 5×8, 3×5, and Custom. Width and length show only for Custom. Silver starts at the bottom and goes first. The human plays Silver by default. Saved games and archived replays keep the board size they were played on. Games that omit a board size still use 8×12.
-- A two-player tie opens one tiebreaker on the same board. Each side races with half its pieces, rounded up. Before that race, each player moves those pieces on their own baseline and says Ready. Both players must say Ready in a friend game. If the tiebreaker also ties, the game ends as a tie. The board shows the winner's color or "It's a tie".
+- A two-player tie opens one tiebreaker on the same board. Each side races with half its pieces, rounded up. Before that race, each player moves those pieces on their own baseline and says Ready on the board. Both players must say Ready in a friend game. If the tiebreaker also ties, the game ends as a tie. The board shows the winner's color or "It's a tie".
 - Match has How many players, and for two players Friend or computer.
 - Four-player mode uses a 12×12 board with the corners out of bounds and 10 pieces per player. Any seat can be human or computer. The Finish setting can race to the opposite edge or park on any other side. Two-player play uses silver and gold, and four-player play uses silver, copper, gold, and platinum. Advanced options can give each seat gold, silver, copper, platinum, rose, obsidian, or cobalt. Seat colors stay in the browser; friend games and the archive still record seats and moves. Equal turns is on by default, and custom piece counts start by placing pieces on the back row. Four-player games are not written to the archive.
 
