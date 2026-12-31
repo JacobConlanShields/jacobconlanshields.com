@@ -614,6 +614,17 @@ function undoToHuman(state, human, vsComputer) {
   }
   return current;
 }
+function undoLearn(state, human) {
+  return undoToHuman(state, human, true);
+}
+function undoLearnTimes(state, human, times) {
+  let current = state;
+  for (let i = 0; i < times; i++) {
+    if (current.history.length === 0) break;
+    current = undoLearn(current, human);
+  }
+  return current;
+}
 function undoToHumans(state, humans, vsComputer) {
   let current = undo(state);
   if (!vsComputer) return current;
@@ -821,6 +832,8 @@ export {
   startingSquares,
   tiebreakerPieceCount,
   undo,
+  undoLearn,
+  undoLearnTimes,
   undoToHuman,
   undoToHumans,
   usesCustomPieces
