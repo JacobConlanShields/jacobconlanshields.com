@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" type="image/png" href="https://pub-aad15324564c43c49955b96d781f71eb.r2.dev/JCS%20Logo%20Black%20Background.png" />
+  <link rel="icon" type="image/png" href="/assets/qv-electric-pink.png" />
   <title>Quality Values Podcast — Jacob Shields</title>
   <!-- Shared stylesheet handles the grid, cards, buttons, and modal. -->
   <link rel="stylesheet" href="/assets/styles.css" />
@@ -49,18 +49,10 @@
     .nav a:hover { color: #fff; }
     :focus-visible { outline-color: #fff; }
     .podcast-page .podcast-title {
-      display: flex;
-      align-items: center;
-      gap: clamp(10px, 1.4vw, 18px);
-      font-size: clamp(2.125rem, 5.1vw, 3.625rem);
+      font-size: clamp(2.75rem, 6.8vw, 4.75rem);
       line-height: 1.06;
       letter-spacing: -.04em;
       margin-bottom: 12px;
-    }
-    .podcast-title img {
-      flex: none;
-      width: clamp(64px, 9vw, 112px);
-      height: auto;
     }
     /* All of Quality Values hollow outline, slightly larger;
        Podcast stays solid, slightly smaller. No text-shadow on
@@ -158,8 +150,7 @@
       text-align: left;
     }
     @media (max-width: 580px) {
-      .podcast-page .podcast-title { font-size: clamp(1.85rem, 8.8vw, 2.75rem); }
-      .podcast-title img { width: 18vw; }
+      .podcast-page .podcast-title { font-size: clamp(2.35rem, 11.5vw, 3.25rem); }
       /* YouTube left, Spotify right on one line: the shared mobile
          rule makes .btn full width, which stacked them and ate
          vertical space. Equal halves, text scaled to fit. */
@@ -207,7 +198,6 @@
       <div class="top-left">
         <!-- Page intro describes the overall theme of the show. -->
         <h1 class="podcast-title">
-          <img src="/assets/qv-electric-pink.png" width="500" height="500" alt="" />
           <span><span class="qv-name"><span class="sr-only">Q</span><svg class="qv-q" viewBox="0 0 80 88" aria-hidden="true" focusable="false"><path d="M54 73.5 L67.9 85 L76.1 75 L63.7 64.8 A34 38 0 1 0 54 73.5 Z M43.7 65.1 L33.9 57 L42.1 47 L54.5 57.2 A22 26 0 1 0 43.7 65.1 Z"/></svg>uality Values</span> <span class="podcast-word">Podcast</span></span>
         </h1>
 
