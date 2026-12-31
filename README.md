@@ -133,6 +133,7 @@ Below is a detailed description of every tracked file in the repository, as an e
   Optional `limit` and `offset` query values page the export.
 - On a phone, your turn is green and the other side's turn is red. A turn label sits above the board.
   A shared-device game names the color to move and grows that player's pieces.
+  Last move sits beside Rules. Learn ratings and Crucial move stay under the turn banner.
 - Pieces move by tap or drag. After a jump, the same piece stays ready for another equal-length hop.
 - Computer strength includes Easy, Medium, Hard, Extreme, and Impossible. Extreme searches whole turns, including jump chains. Impossible uses the same search as Extreme, with a 4.5 second browser budget.
 - Learn mode is optional in a two-player game against the computer. It rates completed turns, warns before a crucial move, and lets Undo take back earlier turns, including the computer's replies.
