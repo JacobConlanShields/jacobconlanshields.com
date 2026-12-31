@@ -17,7 +17,7 @@ import { ENGINE_VERSION, RULES_VERSION } from "./schlep-archive.js";
 export const LEVELS = ["easy", "medium", "hard", "extreme", "impossible"];
 // Server time budgets per computer turn (ms). Lower than browser budgets:
 // Pages Functions CPU is limited. Search is time-boxed inside the engine.
-const TIME_MS = { easy: 40, medium: 60, hard: 150, extreme: 250, impossible: 350 }; // live-tested Dec 31: 800ms extreme exceeded Workers CPU (1102)
+const TIME_MS = { easy: 40, medium: 50, hard: 80, extreme: 60, impossible: 80 }; // live-tested Dec 31: 800ms extreme exceeded Workers CPU (1102)
 const BOARDS = { "5x8": { width: 5, length: 8 }, "8x12": { width: 8, length: 12 }, "3x5": { width: 3, length: 5 } };
 const MAX_MOVES = 600;
 const MAX_GAMES_PER_IP_HOUR = 30;
