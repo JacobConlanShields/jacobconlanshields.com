@@ -1394,7 +1394,27 @@ function sideFeatures(pos, player) {
   }
   return { remain, lag, lead, onGoal, jumpReady, holes: holesFor(pos, player), holeDist };
 }
-function evaluateExtreme(pos, player) {
+var DEFAULT_EVAL_WEIGHTS = {
+  remain: 34,
+  lag: 26,
+  lagStrict: 78,
+  onGoal: 58,
+  hole: 50,
+  holeStrict: 64,
+  jumpReady: 7,
+  holeDist: 18,
+  nearHoleOwn: 36,
+  nearHoleOpp: 40,
+  lagPenalty: 8,
+  lagPenaltyStrict: 16,
+  lagBonus: 9,
+  lagBonusStrict: 18
+};
+var activeWeights = { ...DEFAULT_EVAL_WEIGHTS };
+function setEvalWeights(weights) {
+  activeWeights = weights == null ? { ...DEFAULT_EVAL_WEIGHTS } : { ...DEFAULT_EVAL_WEIGHTS, ...weights };
+}
+function evaluateExtreme(pos, player, weights = activeWeights) {
   if (pos.winner === player) return WIN - pos.ply;
   if (pos.winner != null && pos.winner !== "draw") return -WIN + pos.ply;
   if (pos.winner === "draw") return 0;
@@ -1402,19 +1422,19 @@ function evaluateExtreme(pos, player) {
   const own = sideFeatures(pos, player);
   const other = sideFeatures(pos, opp);
   const strict = campingStrict(pos);
-  const lagW = strict ? 78 : 26;
-  const holeW = strict ? 64 : 50;
+  const lagW = strict ? weights.lagStrict : weights.lag;
+  const holeW = strict ? weights.holeStrict : weights.hole;
   let score = 0;
-  score += (other.remain - own.remain) * 34;
+  score += (other.remain - own.remain) * weights.remain;
   score += (other.lag - own.lag) * lagW;
-  score += (own.onGoal - other.onGoal) * 58;
+  score += (own.onGoal - other.onGoal) * weights.onGoal;
   score += (other.holes - own.holes) * holeW;
-  score += (own.jumpReady - other.jumpReady) * 7;
-  score += (other.holeDist - own.holeDist) * 18;
-  if (own.holes <= 3) score += (3 - own.holes) * 36;
-  if (other.holes <= 3) score -= (3 - other.holes) * 40;
-  if (own.lag > 0) score -= own.lag * (strict ? 16 : 8);
-  if (other.lag > 0) score += other.lag * (strict ? 18 : 9);
+  score += (own.jumpReady - other.jumpReady) * weights.jumpReady;
+  score += (other.holeDist - own.holeDist) * weights.holeDist;
+  if (own.holes <= 3) score += (3 - own.holes) * weights.nearHoleOwn;
+  if (other.holes <= 3) score -= (3 - other.holes) * weights.nearHoleOpp;
+  if (own.lag > 0) score -= own.lag * (strict ? weights.lagPenaltyStrict : weights.lagPenalty);
+  if (other.lag > 0) score += other.lag * (strict ? weights.lagBonusStrict : weights.lagBonus);
   return score;
 }
 function moveScore(pos, move) {
@@ -2180,5 +2200,6 @@ export {
   FastPos,
   chooseSearchTurn,
   chooseTurn,
-  evaluateExtreme
+  evaluateExtreme,
+  setEvalWeights
 };

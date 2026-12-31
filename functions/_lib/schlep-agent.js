@@ -11,7 +11,7 @@ import {
   normalizeRules,
   squareName,
 } from "./schlep-engine.js";
-import { chooseSearchTurn, chooseTurn, evaluateExtreme, FastPos } from "./schlep-ai.js";
+import { chooseSearchTurn, chooseTurn, evaluateExtreme, FastPos, setEvalWeights } from "./schlep-ai.js";
 import { ENGINE_VERSION, RULES_VERSION } from "./schlep-archive.js";
 
 export const LEVELS = ["easy", "medium", "hard", "extreme", "impossible"];
@@ -26,6 +26,13 @@ const SEARCH = {
   extreme: { maxDepth: 4, beam: 12 },
   impossible: { maxDepth: 5, beam: 10 },
 };
+// Tuned weights stay out of this public repo: Jake sets SCHLEP_WEIGHTS_JSON
+// (Pages env var) from the private schlep repo. Defaults ship otherwise.
+export function applyEnvWeights(env) {
+  try {
+    if (env?.SCHLEP_WEIGHTS_JSON) setEvalWeights(JSON.parse(env.SCHLEP_WEIGHTS_JSON));
+  } catch { /* keep defaults */ }
+}
 function computerChoose(state, level) {
   const cfg = SEARCH[level];
   if (!cfg) return chooseTurn(state, level, { timeMs: TIME_MS[level] });
