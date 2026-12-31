@@ -62,27 +62,25 @@
       width: clamp(64px, 9vw, 112px);
       height: auto;
     }
-    /* Q and V hollow outline only, matching the logo; the rest of
-       the title stays solid. No text-shadow here: it renders behind
-       the transparent fill and shows through the letter interior,
-       making it look solid. Glow comes from drop-shadow, which
-       follows the stroke outline only. */
-    .podcast-title .qv-hollow {
-      /* ~15% larger than the surrounding title letters; baseline
-         alignment keeps it sitting on the same line. */
-      font-size: 1.15em;
+    /* All of Quality Values hollow outline, slightly larger;
+       Podcast stays solid, slightly smaller. No text-shadow on
+       hollow text: it renders behind the transparent fill and
+       shows through letter interiors. Glow comes from
+       drop-shadow, which follows the stroke outline only. */
+    .podcast-title .qv-name {
+      font-size: 1.08em;
       line-height: 1;
-      /* Pull the following "a" in so V–A spacing matches the
-         other letters despite the V being 15% larger. */
-      margin-right: -.05em;
       color: transparent;
       -webkit-text-fill-color: transparent;
-      -webkit-text-stroke: .038em var(--qv-pink);
-      text-stroke: .038em var(--qv-pink);
+      -webkit-text-stroke: .03em var(--qv-pink);
+      text-stroke: .03em var(--qv-pink);
       text-shadow: none;
       filter: drop-shadow(0 0 .04em rgba(255,2,145,.48))
               drop-shadow(0 0 .16em rgba(255,2,145,.3))
               drop-shadow(0 0 .38em rgba(255,2,145,.18));
+    }
+    .podcast-title .podcast-word {
+      font-size: .88em;
     }
     /* The font Q is two overlapping glyph shapes (ring + tail), so
        text-stroke outlines cross where they overlap. This inline SVG
@@ -93,16 +91,11 @@
        glow as the hollow V. */
     .podcast-title .qv-q {
       display: inline-block;
-      /* ~15% larger (.82em × 1.15); vertical-align unchanged so
-         the Q's bottom stays on the same baseline as before and
-         the extra height grows upward. */
-      height: .943em;
+      /* Cap height within the slightly larger hollow name. */
+      height: .82em;
       width: auto;
       vertical-align: -.09em;
-      /* Negative margin pulls the following "u" in so Q–U
-         spacing matches the other letters despite the Q
-         being 15% larger. */
-      margin-right: -.05em;
+      margin-right: -.02em;
       overflow: visible;
       filter: drop-shadow(0 0 .04em rgba(255,2,145,.48))
               drop-shadow(0 0 .16em rgba(255,2,145,.3))
@@ -111,7 +104,7 @@
     .podcast-title .qv-q path {
       fill: none;
       stroke: var(--qv-pink);
-      stroke-width: 4;
+      stroke-width: 3.2;
       stroke-linejoin: round;
     }
     .sr-only {
@@ -215,7 +208,7 @@
         <!-- Page intro describes the overall theme of the show. -->
         <h1 class="podcast-title">
           <img src="/assets/qv-electric-pink.png" width="500" height="500" alt="" />
-          <span><span class="sr-only">Q</span><svg class="qv-q" viewBox="0 0 80 88" aria-hidden="true" focusable="false"><path d="M54 73.5 L67.9 85 L76.1 75 L63.7 64.8 A34 38 0 1 0 54 73.5 Z M43.7 65.1 L33.9 57 L42.1 47 L54.5 57.2 A22 26 0 1 0 43.7 65.1 Z"/></svg>uality <span class="qv-hollow">V</span>alues Podcast</span>
+          <span><span class="qv-name"><span class="sr-only">Q</span><svg class="qv-q" viewBox="0 0 80 88" aria-hidden="true" focusable="false"><path d="M54 73.5 L67.9 85 L76.1 75 L63.7 64.8 A34 38 0 1 0 54 73.5 Z M43.7 65.1 L33.9 57 L42.1 47 L54.5 57.2 A22 26 0 1 0 43.7 65.1 Z"/></svg>uality Values</span> <span class="podcast-word">Podcast</span></span>
         </h1>
 
         <p class="lede">
