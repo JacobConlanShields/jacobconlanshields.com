@@ -20,7 +20,8 @@ const ALLOWED_PLAYLISTS = new Set([
   "PLcDYjJATsN-Mbc7QGlLSuLgeQZzDzS9KY", // Movement
   "PLcDYjJATsN-PtE4LDtPYqaJ7d3lx3Ov4r", // Science & Sustainability
   "PLcDYjJATsN-Msn3AQKaegXhSZdkiLVsgC", // Entrepreneurship
-  "PLcDYjJATsN-NiSRQwR9BepKMA0LiV6t-p", // Clips
+  "PLOISAKdl85Ts", // Portrait Clips (website sidebar "Clips")
+  "PLWOwwfTHpjMQ", // Long Clips
   "PLIIV3iKhSNow", // Pain, Rehab & Return to Play
   "PLTxTExGLMpk0", // Square One & Nervous System Training
   "PLX-rTLG8JJ94", // Soil, Food & Living Systems
@@ -32,7 +33,7 @@ const ALLOWED_PLAYLISTS = new Set([
   "PLUqD8Eb1FZkU", // Light, Water & Biophysics
 ]);
 
-const MAX_PAGES = 20; // 20 x 50 = 1,000 items ceiling (Clips is ~586)
+const MAX_PAGES = 20; // 20 x 50 = 1,000 items ceiling (Portrait Clips 567, Long Clips 278)
 const CACHE_SECONDS = 3600;
 
 function json(body, status = 200, extraHeaders = {}) {

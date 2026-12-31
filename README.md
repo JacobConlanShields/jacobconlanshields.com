@@ -72,7 +72,7 @@ Below is a detailed description of every tracked file in the repository, as an e
     `assets/podcast-fallback.json` — the pre-API display.
   - Populates horizontal carousels for different playlist categories,
     plus a sequenced Start Here row (website only).
-  - Populates a vertical clips column.
+  - Populates a vertical clips column from the Quality Values Portrait Clips playlist (sidebar title "Clips"); landscape clips live in Quality Values Long Clips. Top-30 portrait covers are local files in `assets/clip-covers/`.
   - Opens a modal player with an embedded YouTube video when a card is clicked.
 - Defines all playlist IDs and fetch limits near the top of the script.
 

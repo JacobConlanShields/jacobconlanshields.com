@@ -488,7 +488,7 @@
     const PLAYLIST_MOVEMENT        = "PLcDYjJATsN-Mbc7QGlLSuLgeQZzDzS9KY";
     const PLAYLIST_SCIENCE         = "PLcDYjJATsN-PtE4LDtPYqaJ7d3lx3Ov4r";
     const PLAYLIST_ENTREPRENEURSHIP= "PLcDYjJATsN-Msn3AQKaegXhSZdkiLVsgC";
-    const PLAYLIST_CLIPS           = "PLcDYjJATsN-NiSRQwR9BepKMA0LiV6t-p";
+    const PLAYLIST_CLIPS           = "PLOISAKdl85Ts"; // Quality Values Portrait Clips (sidebar title stays "Clips")
     const PLAYLIST_PAIN            = "PLIIV3iKhSNow";
     const PLAYLIST_SQUARE_ONE      = "PLTxTExGLMpk0";
     const PLAYLIST_SOIL            = "PLX-rTLG8JJ94";
@@ -513,6 +513,50 @@
     const COUNT_ENTREPRENEURSHIP= 500;
     const COUNT_CLIPS           = 500;
     const COUNT_THEMED          = 500; // whole playlist, no practical cap
+
+    // Designed 9:16 covers for the most popular portrait clips
+    // (assets/clip-covers/<videoId>.jpg), sidebar Clips only.
+    // Other playlists keep their YouTube thumbnails.
+    const CLIP_COVER_IDS = new Set([
+      "MkKXJPeMhTo",
+      "2yHoFZPrlVU",
+      "JTx0lgjSmPQ",
+      "tb7z48f1GFg",
+      "crzYz7PvXy8",
+      "GdtZXJ1E10w",
+      "GSjq9P0GR8o",
+      "_2Q9W4eztVU",
+      "rxSZhLsM93o",
+      "tPZIgBPB58E",
+      "B_Fe6-mGJz4",
+      "oXOSYWgb1Ng",
+      "9vZuZZOybUE",
+      "m6E158YZ8lk",
+      "6NSaXefiJrk",
+      "UNJbglkAcAo",
+      "xMOK0eMKx9Q",
+      "nNdD4v2Mhho",
+      "5PfLVGv414I",
+      "bc-towTWYKM",
+      "aB4rqaEKDHQ",
+      "3c-rGd9OGU4",
+      "OkuxYmjz0A0",
+      "LyqpGdiK99c",
+      "XJ4pBAw70BM",
+      "1M3NndV7EZs",
+      "hIimfAu0bm0",
+      "o4Q-u05inWI",
+      "1FllSFsMSLo",
+      "24BA9l5OMr8",
+    ]);
+    function applyClipCovers(items, playlistId) {
+      if (playlistId !== PLAYLIST_CLIPS) return items;
+      return (items || []).map((item) =>
+        CLIP_COVER_IDS.has(item.videoId)
+          ? { ...item, thumb: `/assets/clip-covers/${item.videoId}.svg` }
+          : item,
+      );
+    }
 
     // YouTube playlist feed (XML)
     const FEED = (playlistId) => `https://www.youtube.com/feeds/videos.xml?playlist_id=${playlistId}`;
@@ -737,7 +781,7 @@
             ...fallbackItems.filter((item) => !feedIds.has(item.videoId)),
           ];
         }
-        const items = merged.slice(0, limit);
+        const items = applyClipCovers(merged, playlistId).slice(0, limit);
 
         if (!items.length) {
           status.textContent = "No videos found right now.";
@@ -752,13 +796,13 @@
       } catch (err) {
         const cached = readCachedItems(playlistId);
         if (cached?.length) {
-          row.innerHTML = cached.slice(0, limit).map(cardHTML).join("");
+          row.innerHTML = applyClipCovers(cached, playlistId).slice(0, limit).map(cardHTML).join("");
           status.textContent = "Live feed unavailable — showing last saved videos.";
           row.dataset.feedSource = "cache";
         } else {
           const staticFallback = await readStaticFallbackItems(playlistId);
           if (staticFallback?.length) {
-            row.innerHTML = staticFallback.slice(0, limit).map(cardHTML).join("");
+            row.innerHTML = applyClipCovers(staticFallback, playlistId).slice(0, limit).map(cardHTML).join("");
             status.textContent = "Live feed unavailable — showing backup videos.";
             row.dataset.feedSource = "static-fallback";
           } else {
