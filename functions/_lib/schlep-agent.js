@@ -11,13 +11,30 @@ import {
   normalizeRules,
   squareName,
 } from "./schlep-engine.js";
-import { chooseTurn, evaluateExtreme, FastPos } from "./schlep-ai.js";
+import { chooseSearchTurn, chooseTurn, evaluateExtreme, FastPos } from "./schlep-ai.js";
 import { ENGINE_VERSION, RULES_VERSION } from "./schlep-archive.js";
 
 export const LEVELS = ["easy", "medium", "hard", "extreme", "impossible"];
 // Server time budgets per computer turn (ms). Lower than browser budgets:
 // Pages Functions CPU is limited. Search is time-boxed inside the engine.
-const TIME_MS = { easy: 40, medium: 50, hard: 80, extreme: 60, impossible: 80 }; // live-tested Dec 31: 800ms extreme exceeded Workers CPU (1102)
+const TIME_MS = { easy: 40, medium: 50, hard: 80, extreme: 50, impossible: 60 };
+// Browser Extreme/Impossible (depth 6, seconds of search) exceed Pages
+// Functions CPU live (tested Dec 31, 2026: request killed). Server levels
+// keep the same eval with shallower search; tuned weights/book still apply.
+const SEARCH = {
+  hard: { maxDepth: 3, beam: 12 },
+  extreme: { maxDepth: 4, beam: 12 },
+  impossible: { maxDepth: 5, beam: 10 },
+};
+function computerChoose(state, level) {
+  const cfg = SEARCH[level];
+  if (!cfg) return chooseTurn(state, level, { timeMs: TIME_MS[level] });
+  try {
+    const r = chooseSearchTurn(state, { timeMs: TIME_MS[level], ...cfg, useTT: true, rawRootAlpha: true });
+    if (r.moves.length) return r;
+  } catch { /* fall through */ }
+  return chooseTurn(state, "medium", { timeMs: TIME_MS.medium });
+}
 const BOARDS = { "5x8": { width: 5, length: 8 }, "8x12": { width: 8, length: 12 }, "3x5": { width: 3, length: 5 } };
 const MAX_MOVES = 600;
 const MAX_GAMES_PER_IP_HOUR = 30;
@@ -223,7 +240,7 @@ async function computerTurn(db, row, state, pending) {
   const played = [];
   let guard = 0;
   while (state.winner == null && state.turn === 1 && guard++ < 4) {
-    const turn = chooseTurn(state, row.level, { timeMs: TIME_MS[row.level] });
+    const turn = computerChoose(state, row.level);
     if (!turn.moves.length) break;
     for (const move of turn.moves) {
       state = applyMove(state, move, false, false);

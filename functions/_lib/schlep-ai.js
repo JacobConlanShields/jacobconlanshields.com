@@ -2178,6 +2178,7 @@ function chooseTurn(state, difficulty, options = {}) {
 }
 export {
   FastPos,
+  chooseSearchTurn,
   chooseTurn,
   evaluateExtreme
 };
