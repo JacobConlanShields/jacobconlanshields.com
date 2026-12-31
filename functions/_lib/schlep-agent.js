@@ -17,7 +17,7 @@ import { ENGINE_VERSION, RULES_VERSION } from "./schlep-archive.js";
 export const LEVELS = ["easy", "medium", "hard", "extreme", "impossible"];
 // Server time budgets per computer turn (ms). Lower than browser budgets:
 // Pages Functions CPU is limited. Search is time-boxed inside the engine.
-const TIME_MS = { easy: 40, medium: 80, hard: 300, extreme: 800, impossible: 1000 };
+const TIME_MS = { easy: 40, medium: 60, hard: 150, extreme: 250, impossible: 350 }; // live-tested Dec 31: 800ms extreme exceeded Workers CPU (1102)
 const BOARDS = { "5x8": { width: 5, length: 8 }, "8x12": { width: 8, length: 12 }, "3x5": { width: 3, length: 5 } };
 const MAX_MOVES = 600;
 const MAX_GAMES_PER_IP_HOUR = 30;
@@ -219,7 +219,7 @@ async function saveRow(db, row, state, evals) {
   }
 }
 
-async function computerTurn(db, row, state) {
+async function computerTurn(db, row, state, pending) {
   const played = [];
   let guard = 0;
   while (state.winner == null && state.turn === 1 && guard++ < 4) {
@@ -229,14 +229,12 @@ async function computerTurn(db, row, state) {
       state = applyMove(state, move, false, false);
       row.move_count += 1;
       played.push(moveNotation(move));
-      if (row.archive_id) {
-        await appendArchiveEvent(db, row.archive_id, { kind: "move", move, actor: 1, ai: row.level, ply: state.ply });
-      }
+      pending.push({ kind: "move", move, actor: 1, ai: row.level, ply: state.ply });
       if (state.winner != null) break;
     }
     if (state.winner == null && turn.endChain && state.chainPieceId != null) {
       state = endChain(state, false);
-      if (row.archive_id) await appendArchiveEvent(db, row.archive_id, { kind: "end-chain", actor: 1, ai: row.level, ply: state.ply });
+      pending.push({ kind: "end-chain", actor: 1, ai: row.level, ply: state.ply });
     }
     // If the agent has no legal move the engine passes the turn back here.
   }
@@ -281,7 +279,9 @@ export async function newAgentGame(db, body, ip) {
   const evals = [{ turn: 0, eval: evalForAgent(state) }];
   let computerMoves = [];
   if (firstPlayer === 1) {
-    ({ state, played: computerMoves } = await computerTurn(db, row, state));
+    const pending = [];
+    ({ state, played: computerMoves } = await computerTurn(db, row, state, pending));
+    for (const e of pending) await appendArchiveEvent(db, archiveId, e);
     await saveRow(db, row, state, evals);
   } else {
     await db.prepare("UPDATE schlep_agent_games SET eval_json = ? WHERE id = ?").bind(JSON.stringify(evals), id).run();
@@ -318,11 +318,12 @@ export async function agentMove(db, body) {
   const evalBefore = evalForAgent(state);
   const raw = String(body?.move || "").trim().toUpperCase();
   const agentMoves = [];
+  const pending = [];
   if (raw === "END") {
     if (state.chainPieceId == null) bad("No chain to end.");
     state = endChain(state, false);
     agentMoves.push("end");
-    if (row.archive_id) await appendArchiveEvent(db, row.archive_id, { kind: "end-chain", actor: 0, ply: state.ply });
+    pending.push({ kind: "end-chain", actor: 0, ply: state.ply });
   } else {
     const legal = legalMoves(state);
     const move = legal.find((m) => moveNotation(m) === raw);
@@ -330,13 +331,14 @@ export async function agentMove(db, body) {
     state = applyMove(state, move, false, false);
     row.move_count += 1;
     agentMoves.push(raw);
-    if (row.archive_id) await appendArchiveEvent(db, row.archive_id, { kind: "move", move, actor: 0, ply: state.ply });
+    pending.push({ kind: "move", move, actor: 0, ply: state.ply });
   }
   let computerMoves = [];
   const turnNumber = evals.length;
   if (state.winner == null && state.turn === 1) {
-    ({ state, played: computerMoves } = await computerTurn(db, row, state));
+    ({ state, played: computerMoves } = await computerTurn(db, row, state, pending));
   }
+  if (row.archive_id) for (const e of pending) await appendArchiveEvent(db, row.archive_id, e);
   if (state.turn === 0 || state.winner != null) {
     const evalAfter = state.winner != null ? (state.winner === 0 ? 100000 : state.winner === "draw" ? 0 : -100000) : evalForAgent(state);
     evals.push({ turn: turnNumber, move: agentMoves.join(" "), eval: evalAfter, drop: evalBefore - evalAfter });
