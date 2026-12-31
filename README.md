@@ -135,7 +135,8 @@ Below is a detailed description of every tracked file in the repository, as an e
   A shared-device game names the color to move and grows that player's pieces.
   Last move sits beside Rules. Learn ratings and Crucial move stay under the turn banner.
 - Pieces move by tap or drag. After a jump, the same piece stays ready for another equal-length hop.
-- Computer strength includes Easy, Medium, Hard, Extreme, and Impossible. Extreme searches whole turns, including jump chains. Impossible uses the same search as Extreme, with a 4.5 second browser budget.
+- Computer strength includes Easy, Medium, Hard, Extreme, and Impossible. Easy races with jumps and chains. Medium searches the reply. Extreme searches whole turns, including jump chains. Impossible uses a deeper search with a 6.5 second browser budget.
+- After the first tap or key, a quiet slide follows each hop, a tick plays when a piece parks, and short cues mark a chain, a win, or a loss against the computer.
 - Learn mode is optional in a two-player game against the computer. It rates completed turns, warns before a crucial move, and lets Undo take back earlier turns, including the computer's replies.
 - Tutorial is optional in the top controls. A first visit highlights the Tutorial button for about two seconds. The tutorial shows three short board demonstrations: race to the far row, a one-square move, and a jump that can chain.
 - How to play opens with a short rules abstract above the full text.
