@@ -133,7 +133,7 @@ Below is a detailed description of every tracked file in the repository, as an e
   Optional `limit` and `offset` query values page the export.
 - On a phone, your turn is green and the other side's turn is red. A turn label sits above the board.
 - Pieces move by tap or drag. After a jump, the same piece stays ready for another equal-length hop.
-- Computer strength includes Easy, Medium, Hard, and Extreme. Extreme searches whole turns, including jump chains.
+- Computer strength includes Easy, Medium, Hard, Extreme, and Impossible. Extreme searches whole turns, including jump chains. Impossible uses the same search as Extreme, with a 4.5 second browser budget.
 - A new two-player game opens on a 5×8 board. Presets are 8×12, 5×8, 3×5, and Custom. Width and length show only for Custom. Silver starts at the bottom and goes first. The human plays Silver by default. Saved games and archived replays keep the board size they were played on. Games that omit a board size still use 8×12.
 - A two-player tie opens one tiebreaker on the same board. Each side races with half its pieces, rounded up. Before that race, each player moves those pieces on their own baseline and says Ready. Both players must say Ready in a friend game. If the tiebreaker also ties, the game ends as a tie. The board shows the winner's color or "It's a tie".
 - Match has How many players, and for two players Friend or computer.
