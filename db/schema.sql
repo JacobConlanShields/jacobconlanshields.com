@@ -87,3 +87,23 @@ CREATE TABLE IF NOT EXISTS schlep_archive_events (
 
 CREATE INDEX IF NOT EXISTS idx_schlep_archive_events_game
   ON schlep_archive_events(game_id, seq);
+
+CREATE TABLE IF NOT EXISTS schlep_agent_games (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL,
+  agent_name TEXT NOT NULL,
+  level TEXT NOT NULL,
+  board TEXT NOT NULL,
+  state_json TEXT NOT NULL,
+  archive_id TEXT,
+  status TEXT NOT NULL,
+  result TEXT,
+  move_count INTEGER NOT NULL DEFAULT 0,
+  eval_json TEXT NOT NULL DEFAULT '[]',
+  question TEXT,
+  answer TEXT,
+  ip_hash TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  ended_at TEXT
+);

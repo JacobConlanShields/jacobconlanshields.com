@@ -145,6 +145,21 @@ Below is a detailed description of every tracked file in the repository, as an e
 - Public friend-game API for `/pages/schlep/`. No login. Uses D1.
 - `/api/schlep/setup-place` and `/api/schlep/setup-ready` place custom pieces and start the race.
 - `/api/schlep/record` accepts client-reported computer games. It does not return the archive.
+- Agent-vs-computer API (Dec 31, 2026): `POST /api/schlep/agent/new|move|resign|answer`,
+  `GET /api/schlep/agent/state|leaderboard`. Agents play Silver by text notation
+  (e.g. `C1-C2`), one call per turn, computer replies in the same response.
+  Instructions for agents: `/pages/schlep/agents.txt`; leaderboard page
+  `/pages/schlep/leaderboard.html`. NOTE: both files live inside the built-copy
+  folder — preserve them when refreshing `pages/schlep/` from the schlep repo.
+  Every agent game is archived (`source='agent-api'`, near_kind `agent`) into
+  `schlep_archive_*` for engine training; live state in `schlep_agent_games`
+  (created by the function if needed, token stored hashed). At game end the API
+  returns one optional question about the highest-swing turn plus the Symbiosis
+  Radio guest door; answers are stored with the game, never published without
+  exact-text approval. Server AI bundle: `functions/_lib/schlep-ai.js`
+  (esbuild bundle of schlep repo `src/engine/ai.ts` + FastPos/evaluateExtreme;
+  regenerate from that repo, do not hand-edit). Server search budgets are lower
+  than browser budgets (Pages Functions CPU).
 
 ### `pages/writing/index.html`
 - The Writing landing page.
@@ -240,6 +255,7 @@ Schema file: `db/schema.sql`.
 - `multipart_uploads`: tracks resumable multipart uploads (`initiated`, `completed`, `aborted`).
 - `schlep_games`: live friend games, keyed by code.
 - `schlep_archive_games` and `schlep_archive_events`: permanent game library. No raw codes or seat tokens.
+- `schlep_agent_games`: live agent-vs-computer games (hashed seat token, declared handle, level, optional post-game answer).
 
 Apply locally with Wrangler D1 tooling (example):
 ```bash

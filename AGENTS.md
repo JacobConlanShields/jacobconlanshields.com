@@ -99,6 +99,10 @@ These extend system-wide principles in AGENTS.md and SOUL.md:
  private schlep repo. Hidden from public navigation; `noindex`.
  Two-player and four-player modes, including custom setup and the any-side finish. Friend games persist in D1 through `/api/schlep/*`.
  Finished games are archived for later analysis; export requires a Cloudflare Access token.
+  Agent-vs-computer text API at `/api/schlep/agent/*` (instructions `/pages/schlep/agents.txt`,
+  leaderboard `/pages/schlep/leaderboard.html` — preserve both on dist refresh); agent games
+  archive with source `agent-api` for engine training; one optional post-game question +
+  Symbiosis Radio door, exact-text approval unchanged.
 - `/pages/writing/` — Links to Relative Momentum and platforms.
 - `/pages/writing/relative-momentum/` — Ebook viewer. Two-page
   spread with keyboard/mouse navigation and lightbox.
