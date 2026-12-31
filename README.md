@@ -137,6 +137,7 @@ Below is a detailed description of every tracked file in the repository, as an e
 - Pieces move by tap or drag. After a jump, the same piece stays ready for another equal-length hop.
 - Computer strength includes Easy, Medium, Hard, Extreme, and Impossible. Extreme searches whole turns, including jump chains. Impossible uses the same search as Extreme, with a 4.5 second browser budget.
 - Learn mode is optional in a two-player game against the computer. It rates completed turns, warns before a crucial move, and lets Undo take back earlier turns, including the computer's replies.
+- Tutorial is optional in the top controls. A first visit highlights the Tutorial button for about two seconds. The tutorial shows three short board demonstrations: race to the far row, a one-square move, and a jump that can chain.
 - A new two-player game opens on a 5×8 board. Presets are 8×12, 5×8, 3×5, and Custom. Width and length show only for Custom. Silver starts at the bottom and goes first. The human plays Silver by default. Saved games and archived replays keep the board size they were played on. Games that omit a board size still use 8×12.
 - A two-player tie opens one tiebreaker on the same board. Each side races with half its pieces, rounded up. Before that race, each player moves those pieces on their own baseline and says Ready on the board. Both players must say Ready in a friend game. If the tiebreaker also ties, the game ends as a tie. The board shows the winner's color or "It's a tie".
 - Match has How many players, and for two players Friend or computer.
