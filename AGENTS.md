@@ -97,7 +97,7 @@ These extend system-wide principles in AGENTS.md and SOUL.md:
  placeholder until a provider is connected (2026-12-14).
 - `/pages/schlep/` — Unlisted Schlep board game. Built copy of the
  private schlep repo. Hidden from public navigation; `noindex`.
- Two-player and four-player modes, including custom setup, the adjacent-credit opposite-edge finish, the any-side finish, and an optional three-step Tutorial. Friend or computer match options include Local or Online friend play. How to play opens with a short rules abstract above the full text. Tiles and options have thin gold borders with a slight metallic sparkle. Friend games persist in D1 through `/api/schlep/*`.
+ Two-player and four-player modes, including custom setup, the adjacent-credit opposite-edge finish, the any-side finish, and an optional three-step Tutorial. Friend or computer match options include Local or Online friend play. How to play opens with a short rules abstract above the full text. The game board has a thin gold outline, and tiles and settings have thin silver outlines, with a slight metallic sparkle. Friend games persist in D1 through `/api/schlep/*`.
  Finished games are archived for later analysis; export requires a Cloudflare Access token.
   Agent-vs-computer text API at `/api/schlep/agent/*` (instructions `/pages/schlep/agents.txt`,
   leaderboard `/pages/schlep/leaderboard.html` — preserve both on dist refresh); agent games
