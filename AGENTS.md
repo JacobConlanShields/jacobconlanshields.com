@@ -95,8 +95,8 @@ These extend system-wide principles in AGENTS.md and SOUL.md:
  plus the searchable Index (`magnet.html`, `magnet.md`), Episodes
  1 to 97. Hidden from public navigation; email form is a disabled
  placeholder until a provider is connected (2026-12-14).
-- `/pages/schlep/` — Unlisted Schlep board game. Built copy of the
- private schlep repo. Hidden from public navigation; `noindex`.
+- `/pages/schlep/` — Schlep board game. Built copy of the
+ private schlep repo. Linked from the homepage and Projects. Page stays `noindex`.
  Two-player and four-player modes, including custom setup, the adjacent-credit opposite-edge finish, the any-side finish, and an optional four-slide Tutorial that asks for each shown move after the opening slide. Friend or computer match options include Local or Online friend play. How to play opens with a short rules abstract above the full text. The game board has a thin gold outline, and tiles and settings have thin silver outlines, with a slight metallic sparkle. After the first tap or key, quiet sounds follow hops, parking, chains, and the result. Easy races with jumps and chains, Medium searches the reply, and Impossible uses a 6.5 second browser budget. Friend games persist in D1 through `/api/schlep/*`.
  Finished games are archived for later analysis; export requires a Cloudflare Access token.
   Agent-vs-computer text API at `/api/schlep/agent/*` (instructions `/pages/schlep/agents.txt`,

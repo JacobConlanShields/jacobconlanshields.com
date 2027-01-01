@@ -17,7 +17,7 @@ Below is a detailed description of every tracked file in the repository, as an e
 
 ### `index.html`
 - The homepage for the site.
-- Renders the top-level navigation buttons to Projects, Writing, Podcast, and Contact.
+- Renders the top-level navigation buttons to Projects, Writing, Podcast, Schlep, and Contact.
 - Uses the global stylesheet at `/assets/styles.css`.
 - Provides a brief introduction about the site being intentionally simple.
 
@@ -62,7 +62,7 @@ Below is a detailed description of every tracked file in the repository, as an e
 
 ### `pages/projects/index.html`
 - The Projects landing page.
-- Lists the main non-digital projects and provides navigation back to the homepage.
+- Lists the main projects, including Schlep, and provides navigation back to the homepage.
 - Uses the global stylesheet and shared navigation pattern.
 
 ### `pages/digital-builds/index.html`
@@ -109,7 +109,8 @@ Below is a detailed description of every tracked file in the repository, as an e
   provider form is wired and tested end to end.
 
 ### `pages/schlep/`
-- Unlisted board game. Reachable at `/pages/schlep` and `/pages/schlep/`.
+- Board game. Reachable at `/pages/schlep` and `/pages/schlep/`.
+- Linked from the homepage nav (`Schlep`) and from `/pages/projects/`.
 - Built files copied from the private `JacobConlanShields/schlep` repo.
   That repo is the source of truth. Do not edit the copied assets by hand.
 - Refresh: in the schlep repo run `npm install && npm test && npm run build && npm run bundle-engine`,
@@ -122,8 +123,8 @@ Below is a detailed description of every tracked file in the repository, as an e
   `https://jacobconlanshields.com/assets/schlep-link-thumbnail.png`, and the matching
   Twitter tags. `functions/_middleware.js` also injects those tags if a refresh drops them.
   Keep `assets/schlep-link-thumbnail.png`, `assets/schlep-favicon.png`, and the middleware.
-- `noindex, nofollow` in the page and in `_headers`. Not linked from
-  public navigation. Registered in `src/admin/hidden-pages.js`.
+- `noindex, nofollow` remains on the page and in `_headers`. The game page
+  itself is unchanged, including no link back to the homepage.
 - Link previews use `/assets/schlep-link-thumbnail.png`. The browser tab uses
   `/assets/schlep-favicon.png`.
 - Friend games use Pages Functions at `/api/schlep/join`, `/state`,
@@ -162,7 +163,7 @@ Below is a detailed description of every tracked file in the repository, as an e
 - Four-player mode uses a 12×12 board with the corners out of bounds and 10 pieces per player. Any seat can be human or computer. The Finish setting can race to the opposite edge or park on any other side. On the opposite edge, a player wins when every goal square is occupied, at least one of those pieces is theirs, and every leftover piece waits in front of a square another player holds, or diagonal to that square. Two-player play uses silver and gold, and four-player play uses silver, copper, gold, and platinum. Advanced options can give each seat gold, silver, copper, platinum, rose, obsidian, or cobalt. Seat colors stay in the browser; friend games and the archive still record seats and moves. Equal turns is on by default, and custom piece counts start by placing pieces on the back row. Four-player games are not written to the archive.
 
 ### `functions/_middleware.js`
-- Pages middleware for the unlisted Schlep HTML page.
+- Pages middleware for the Schlep HTML page.
 - If a dist refresh drops the share tags, it puts back the favicon
   `/assets/schlep-favicon.png` and the Open Graph / Twitter image
   `https://jacobconlanshields.com/assets/schlep-link-thumbnail.png`.
