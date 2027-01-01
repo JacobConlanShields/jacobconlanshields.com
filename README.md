@@ -21,6 +21,14 @@ Below is a detailed description of every tracked file in the repository, as an e
 - Uses the global stylesheet at `/assets/styles.css`.
 - Provides a brief introduction about the site being intentionally simple.
 
+### `assets/schlep-link-thumbnail.png`
+- Approved 1200×630 Open Graph / Twitter image for `/pages/schlep/`.
+- Lives outside the copied Schlep build so a later `pages/schlep/` refresh does not drop it.
+
+### `assets/schlep-favicon.png`
+- Approved 512×512 Schlep favicon for the `/pages/schlep/` browser tab.
+- Lives outside the copied Schlep build so a later `pages/schlep/` refresh does not drop it.
+
 ### `assets/styles.css`
 - The global stylesheet for the website.
 - Defines the dark theme, typography defaults, spacing variables, and shared UI components such as buttons, cards, and navigation.
@@ -109,8 +117,15 @@ Below is a detailed description of every tracked file in the repository, as an e
   `dist-engine/schlep-engine.js` to `functions/_lib/schlep-engine.js`,
   then ship this website repo. Keep Vite `base: "./"` so scripts, the
   computer-opponent worker, and the Learn tutor worker load under `/pages/schlep/`.
+- After a dist refresh, restore the Schlep share tags in `pages/schlep/index.html`:
+  favicon `/assets/schlep-favicon.png`, Open Graph image
+  `https://jacobconlanshields.com/assets/schlep-link-thumbnail.png`, and the matching
+  Twitter tags. `functions/_middleware.js` also injects those tags if a refresh drops them.
+  Keep `assets/schlep-link-thumbnail.png`, `assets/schlep-favicon.png`, and the middleware.
 - `noindex, nofollow` in the page and in `_headers`. Not linked from
   public navigation. Registered in `src/admin/hidden-pages.js`.
+- Link previews use `/assets/schlep-link-thumbnail.png`. The browser tab uses
+  `/assets/schlep-favicon.png`.
 - Friend games use Pages Functions at `/api/schlep/join`, `/state`,
   `/move`, `/setup-place`, `/setup-ready`, `/end-chain`, `/reset`, and `/abandon`.
   Progress is stored in the existing D1 `DB` binding in `schlep_games`.
@@ -145,6 +160,13 @@ Below is a detailed description of every tracked file in the repository, as an e
 - A two-player tie opens one tiebreaker on the same board. Each side races with half its pieces, rounded up. Before that race, each player moves those pieces on their own baseline and says Ready on the board. Both players must say Ready in a friend game. If the tiebreaker also ties, the game ends as a tie. The board shows the winner's color or "It's a tie".
 - Match uses three rows of two: # of players beside Friend or computer, Human color beside Computer color, and Computer strength beside Learn mode. The default is a computer game: Human is always the near side and starts as Silver, Computer is the far side and starts as Gold. Friend opens Local or Online. Local is two people on this device. Online asks for a passcode.
 - Four-player mode uses a 12×12 board with the corners out of bounds and 10 pieces per player. Any seat can be human or computer. The Finish setting can race to the opposite edge or park on any other side. On the opposite edge, a player wins when every goal square is occupied, at least one of those pieces is theirs, and every leftover piece waits in front of a square another player holds, or diagonal to that square. Two-player play uses silver and gold, and four-player play uses silver, copper, gold, and platinum. Advanced options can give each seat gold, silver, copper, platinum, rose, obsidian, or cobalt. Seat colors stay in the browser; friend games and the archive still record seats and moves. Equal turns is on by default, and custom piece counts start by placing pieces on the back row. Four-player games are not written to the archive.
+
+### `functions/_middleware.js`
+- Pages middleware for the unlisted Schlep HTML page.
+- If a dist refresh drops the share tags, it puts back the favicon
+  `/assets/schlep-favicon.png` and the Open Graph / Twitter image
+  `https://jacobconlanshields.com/assets/schlep-link-thumbnail.png`.
+- Other routes pass through unchanged.
 
 ### `functions/api/schlep/*.js`
 - Public friend-game API for `/pages/schlep/`. No login. Uses D1.
