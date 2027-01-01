@@ -17,7 +17,7 @@ Below is a detailed description of every tracked file in the repository, as an e
 
 ### `index.html`
 - The homepage for the site.
-- Renders an underlined `schlep` link at the top, then the top-level navigation buttons to Projects, Writing, Podcast, and Contact.
+- Renders the top-level navigation buttons to Projects, Writing, Podcast, Schlep, and Contact.
 - Uses the global stylesheet at `/assets/styles.css`.
 - Provides a brief introduction about the site being intentionally simple.
 
@@ -110,7 +110,7 @@ Below is a detailed description of every tracked file in the repository, as an e
 
 ### `pages/schlep/`
 - Board game. Reachable at `/pages/schlep` and `/pages/schlep/`.
-- Linked from the homepage (`schlep`) and from `/pages/projects/`.
+- Linked from the homepage nav (`Schlep`) and from `/pages/projects/`.
 - Built files copied from the private `JacobConlanShields/schlep` repo.
   That repo is the source of truth. Do not edit the copied assets by hand.
 - Refresh: in the schlep repo run `npm install && npm test && npm run build && npm run bundle-engine`,
