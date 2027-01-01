@@ -14,3 +14,12 @@
 
 /pages/schlep/*
   X-Robots-Tag: noindex, nofollow
+
+/QV
+  X-Robots-Tag: noindex, nofollow
+
+/QV/
+  X-Robots-Tag: noindex, nofollow
+
+/QV/*
+  X-Robots-Tag: noindex, nofollow

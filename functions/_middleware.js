@@ -2,6 +2,12 @@ const SCHLEP_PAGE = new Set([
   "/pages/schlep",
   "/pages/schlep/",
   "/pages/schlep/index.html",
+  "/pages/schlep/QV",
+  "/pages/schlep/QV/",
+  "/pages/schlep/QV/index.html",
+  "/QV",
+  "/QV/",
+  "/QV/index.html",
 ]);
 
 const FAVICON = "/assets/schlep-favicon.png";

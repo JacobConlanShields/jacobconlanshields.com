@@ -15,6 +15,11 @@ export const hiddenPages = [
     "description": "Searchable index of people, books, ideas, and terms named across Episodes 1 to 97. Email signup not open yet; Index linked directly."
   },
   {
+    "path": "/pages/schlep/QV/",
+    "title": "Quality Values",
+    "description": "Schlep opened already in Quality Values mode."
+  },
+  {
     "path": "/pages/spincline/",
     "title": "Spincline",
     "description": "← Back to home"
@@ -33,6 +38,11 @@ export const hiddenPages = [
     "path": "/photography/",
     "title": "Photography",
     "description": "← Back to home"
+  },
+  {
+    "path": "/QV/",
+    "title": "Quality Values",
+    "description": "Schlep opened already in Quality Values mode."
   },
   {
     "path": "/spincline/",
