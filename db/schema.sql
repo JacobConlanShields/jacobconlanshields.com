@@ -46,7 +46,9 @@ CREATE TABLE IF NOT EXISTS schlep_games (
   winner TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  archive_id TEXT
+  archive_id TEXT,
+  respawn_request_json TEXT,
+  respawn_declined_from INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS schlep_archive_games (

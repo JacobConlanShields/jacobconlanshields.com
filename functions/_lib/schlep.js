@@ -81,6 +81,9 @@ export function publicState(row, token) {
     waitingForOpponent: !row.near_token || !row.far_token,
     game,
     version: row.version,
+    respawnRequest: row.respawn_request_json ? JSON.parse(row.respawn_request_json) : null,
+    respawnDeclined:
+      row.respawn_declined_from != null && seat != null && seat !== row.respawn_declined_from,
   };
 }
 
@@ -96,10 +99,21 @@ export async function ensureTable(db) {
         winner TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
-        archive_id TEXT
+        archive_id TEXT,
+        respawn_request_json TEXT,
+        respawn_declined_from INTEGER
       )`,
     )
     .run();
+  for (const [column, ddl] of [
+    ["respawn_request_json", "TEXT"],
+    ["respawn_declined_from", "INTEGER"],
+  ]) {
+    const info = await db.prepare("PRAGMA table_info(schlep_games)").all();
+    if (!(info.results || []).some((row) => row.name === column)) {
+      await db.prepare(`ALTER TABLE schlep_games ADD COLUMN ${column} ${ddl}`).run();
+    }
+  }
   await ensureArchive(db);
 }
 
@@ -175,7 +189,7 @@ function seatFor(row, token) {
   return null;
 }
 
-async function writeState(db, row, game) {
+async function writeState(db, row, game, { clearRespawn = false } = {}) {
   const now = new Date().toISOString();
   const winner = game.winner == null ? null : String(game.winner);
   const stored = { ...game, history: [] };
@@ -183,6 +197,7 @@ async function writeState(db, row, game) {
     .prepare(
       `UPDATE schlep_games
        SET state_json = ?, version = version + 1, winner = ?, updated_at = ?
+       ${clearRespawn ? ", respawn_request_json = NULL, respawn_declined_from = NULL" : ""}
        WHERE code = ? AND version = ?`,
     )
     .bind(JSON.stringify(stored), winner, now, row.code, row.version)
@@ -331,7 +346,7 @@ export async function resetFinishedGame(db, { code, token }) {
     throw Object.assign(new Error("Show the result before resetting."), { status: 409 });
   }
   const next = freshState(game.rules, game.firstPlayer);
-  const updated = await writeState(db, row, next);
+  const updated = await writeState(db, row, next, { clearRespawn: true });
   await safeArchive(async () => {
     const archiveId = await openFriendArchive(db, {
       code,
@@ -341,6 +356,73 @@ export async function resetFinishedGame(db, { code, token }) {
     await db.prepare("UPDATE schlep_games SET archive_id = ? WHERE code = ?").bind(archiveId, code).run();
   });
   return publicState(updated, token);
+}
+
+export async function requestRespawn(db, { code, token, rules, firstPlayer }) {
+  const row = await readGame(db, code);
+  if (!row) throw Object.assign(new Error("Game not found."), { status: 404 });
+  const seat = seatFor(row, token);
+  if (seat == null) throw Object.assign(new Error("Seat token is not valid for this game."), { status: 403 });
+  if (!row.near_token || !row.far_token) {
+    throw Object.assign(new Error("Wait until both players are in the game."), { status: 409 });
+  }
+  const game = JSON.parse(row.state_json);
+  const request = {
+    fromSeat: seat,
+    rules: normalizeRules(rules || game.rules),
+    firstPlayer: firstPlayer === 1 ? 1 : 0,
+  };
+  const result = await db
+    .prepare(
+      `UPDATE schlep_games
+       SET respawn_request_json = ?, respawn_declined_from = NULL,
+           version = version + 1, updated_at = ?
+       WHERE code = ? AND version = ?`,
+    )
+    .bind(JSON.stringify(request), new Date().toISOString(), code, row.version)
+    .run();
+  if (!result.meta?.changes) {
+    throw Object.assign(new Error("The game changed. Try again."), { status: 409 });
+  }
+  return publicState(await readGame(db, code), token);
+}
+
+export async function replyRespawn(db, { code, token, accept }) {
+  const row = await readGame(db, code);
+  if (!row) throw Object.assign(new Error("Game not found."), { status: 404 });
+  const seat = seatFor(row, token);
+  if (seat == null) throw Object.assign(new Error("Seat token is not valid for this game."), { status: 403 });
+  const request = row.respawn_request_json ? JSON.parse(row.respawn_request_json) : null;
+  if (!request) throw Object.assign(new Error("There is no respawn request."), { status: 409 });
+  if (request.fromSeat === seat) {
+    throw Object.assign(new Error("The other player has to answer the respawn request."), { status: 409 });
+  }
+  if (!accept) {
+    const result = await db
+      .prepare(
+        `UPDATE schlep_games
+         SET respawn_request_json = NULL, respawn_declined_from = ?,
+             version = version + 1, updated_at = ?
+         WHERE code = ? AND version = ?`,
+      )
+      .bind(seat, new Date().toISOString(), code, row.version)
+      .run();
+    if (!result.meta?.changes) {
+      throw Object.assign(new Error("The game changed. Try again."), { status: 409 });
+    }
+    return publicState(await readGame(db, code), token);
+  }
+  const next = freshState(request.rules, request.firstPlayer);
+  const updated = await writeState(db, row, next, { clearRespawn: true });
+  await safeArchive(async () => {
+    const archiveId = await openFriendArchive(db, {
+      code,
+      rules: next.rules,
+      firstPlayer: next.firstPlayer,
+    });
+    await db.prepare("UPDATE schlep_games SET archive_id = ? WHERE code = ?").bind(archiveId, code).run();
+  });
+  return publicState(await readGame(db, code), token);
 }
 
 export async function abandonWaitingGame(db, { code, token }) {
