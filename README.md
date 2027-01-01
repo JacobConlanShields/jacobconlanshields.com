@@ -108,8 +108,17 @@ Below is a detailed description of every tracked file in the repository, as an e
 - Self-contained inline styles; no analytics tag; `noindex` until the
   provider form is wired and tested end to end.
 
+### `_redirects`
+- Sends `/QV` to `/QV/` and `/pages/schlep/QV` to `/pages/schlep/QV/`.
+- Those trailing-slash paths open Schlep already in Quality Values mode.
+
+### `QV/index.html`
+- Hidden Quality Values entry for Schlep. Same game as `/pages/schlep/`, with scripts and styles loaded from `/pages/schlep/assets/`.
+- Not linked from public navigation. Stays `noindex`.
+
 ### `pages/schlep/`
 - Board game. Reachable at `/pages/schlep` and `/pages/schlep/`.
+- `/pages/schlep/QV/` is the same Quality Values entry under the Schlep folder.
 - Linked from the homepage nav (`Schlep`) and from `/pages/projects/`.
 - Built files copied from the private `JacobConlanShields/schlep` repo.
   That repo is the source of truth. Do not edit the copied assets by hand.
@@ -123,6 +132,8 @@ Below is a detailed description of every tracked file in the repository, as an e
   `https://jacobconlanshields.com/assets/schlep-link-thumbnail.png`, and the matching
   Twitter tags. `functions/_middleware.js` also injects those tags if a refresh drops them.
   Keep `assets/schlep-link-thumbnail.png`, `assets/schlep-favicon.png`, and the middleware.
+  Copy that restored `index.html` to `QV/index.html` and `pages/schlep/QV/index.html`,
+  then point those copies at `/pages/schlep/assets/` so `/QV/` can load the game.
 - `noindex, nofollow` remains on the page and in `_headers`. The game page
   itself is unchanged, including no link back to the homepage.
 - Link previews use `/assets/schlep-link-thumbnail.png`. The browser tab uses
@@ -163,7 +174,7 @@ Below is a detailed description of every tracked file in the repository, as an e
 - Four-player mode uses a 12×12 board with the corners out of bounds and 10 pieces per player. Any seat can be human or computer. The Finish setting can race to the opposite edge or park on any other side. On the opposite edge, a player wins when every goal square is occupied, at least one of those pieces is theirs, and every leftover piece waits in front of a square another player holds, or diagonal to that square. Two-player play uses silver and gold, and four-player play uses silver, copper, gold, and platinum. Advanced options can give each seat gold, silver, copper, platinum, rose, obsidian, or cobalt. Seat colors stay in the browser; friend games and the archive still record seats and moves. Equal turns is on by default, and custom piece counts start by placing pieces on the back row. Four-player games are not written to the archive.
 
 ### `functions/_middleware.js`
-- Pages middleware for the Schlep HTML page.
+- Pages middleware for the Schlep HTML page, including `/QV/` and `/pages/schlep/QV/`.
 - If a dist refresh drops the share tags, it puts back the favicon
   `/assets/schlep-favicon.png` and the Open Graph / Twitter image
   `https://jacobconlanshields.com/assets/schlep-link-thumbnail.png`.
