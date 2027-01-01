@@ -175,6 +175,7 @@ function cloneState(state, keepHistory = false) {
     chainLength: state.chainLength,
     chainDx: state.chainDx,
     chainDy: state.chainDy,
+    chainVisited: cloneVisited(state.chainVisited),
     history: keepHistory ? state.history.map((entry) => cloneState(entry, false)) : [],
     setup: state.setup === true,
     setupReady: state.setupReady ? [state.setupReady[0], state.setupReady[1]] : [false, false],
@@ -314,6 +315,7 @@ function createGame(partial = {}, firstPlayer = 0, options = {}) {
     chainLength: null,
     chainDx: null,
     chainDy: null,
+    chainVisited: null,
     history: [],
     setup,
     setupReady: [false, false],
@@ -393,6 +395,42 @@ function collectDoubles(state, piece, grid) {
   }
   return moves;
 }
+function cloneVisited(visited) {
+  if (!visited) return visited ?? null;
+  return visited.map((square) => ({ x: square.x, y: square.y }));
+}
+function squareKey(x, y) {
+  return `${x},${y}`;
+}
+function chainVisitedSquares(state) {
+  if (state.chainPieceId == null) return [];
+  if (state.chainVisited && state.chainVisited.length > 0) {
+    return state.chainVisited;
+  }
+  const squares = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (x, y) => {
+    const key = squareKey(x, y);
+    if (seen.has(key)) return;
+    seen.add(key);
+    squares.push({ x, y });
+  };
+  const piece = state.pieces.find((entry) => entry.id === state.chainPieceId);
+  if (piece) add(piece.x, piece.y);
+  let cursor = state;
+  while (cursor.lastMove && cursor.lastMove.kind === "jump" && cursor.lastMove.pieceId === state.chainPieceId) {
+    add(cursor.lastMove.fromX, cursor.lastMove.fromY);
+    add(cursor.lastMove.toX, cursor.lastMove.toY);
+    const previous = cursor.history[cursor.history.length - 1];
+    if (!previous) break;
+    cursor = previous;
+    if (cursor.chainPieceId == null) break;
+  }
+  return squares;
+}
+function chainHasVisited(state, x, y) {
+  return chainVisitedSquares(state).some((square) => square.x === x && square.y === y);
+}
 function collectJumps(state, piece, grid) {
   const moves = [];
   for (const [dx, dy] of DIRS) {
@@ -416,6 +454,7 @@ function collectJumps(state, piece, grid) {
     const toY = y + distY;
     if (!destinationAllowed(piece, toX, toY, state.rules)) continue;
     if (grid[toY]?.[toX]) continue;
+    if (state.chainPieceId != null && chainHasVisited(state, toX, toY)) continue;
     let blocked = false;
     let px = x + dx;
     let py = y + dy;
@@ -549,6 +588,7 @@ function clearChain(state) {
   state.chainLength = null;
   state.chainDx = null;
   state.chainDy = null;
+  state.chainVisited = null;
 }
 function settleTurn(state, mover) {
   if (isFourPlayer(state.rules)) {
@@ -646,6 +686,14 @@ function applyMove(state, move, recordHistory = true, offerTiebreakerOnDraw = tr
     );
     next.chainDx = Math.sign(legal.toX - legal.fromX);
     next.chainDy = Math.sign(legal.toY - legal.fromY);
+    const visited = state.chainPieceId != null ? cloneVisited(chainVisitedSquares(state)) ?? [] : [];
+    if (visited.length === 0) {
+      visited.push({ x: legal.fromX, y: legal.fromY });
+    }
+    if (!visited.some((square) => square.x === legal.toX && square.y === legal.toY)) {
+      visited.push({ x: legal.toX, y: legal.toY });
+    }
+    next.chainVisited = visited;
     const further = legalMovesForPiece(next, piece);
     if (further.length > 0) {
       return next;
@@ -851,6 +899,7 @@ export {
   applyComputerSetup,
   applyMove,
   beginTiebreaker,
+  chainVisitedSquares,
   clonePieces,
   cloneRules,
   cloneStartXs,
